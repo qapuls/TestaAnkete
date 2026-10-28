@@ -1,0 +1,39 @@
+{
+  "name": "student-test",
+  "version": "1.0.0",
+  "description": "A simple student multiple-choice test application",
+  "main": "main.js",
+  "author": "Student Test",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^36.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "com.studenttest.desktop",
+    "productName": "Student Test",
+    "files": [
+      "main.js",
+      "index.html",
+      "styles.css",
+      "app.js",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Student Test"
+    }
+  }
+}
