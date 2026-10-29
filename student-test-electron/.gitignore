@@ -150,3 +150,6 @@ vite.config.ts.timestamp-*
 
 # Electron build output
 release/
+
+# Local database, encryption key, and generated backups
+data/

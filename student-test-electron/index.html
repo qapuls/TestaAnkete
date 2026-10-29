@@ -17,75 +17,124 @@
       <span class="brand-icon">S</span>
       <span>Student Test</span>
     </a>
-    <div class="timer">
-      <span class="timer-dot"></span>
-      <span>Time remaining</span>
-      <strong id="timer-display">--:--</strong>
-    </div>
+    <span class="practice-badge"><span aria-hidden="true"></span> Practice test</span>
   </header>
 
   <main class="page">
-    <section class="test-heading">
-      <div>
-        <p class="eyebrow">ASSESSMENT</p>
-        <h1>Knowledge Test</h1>
-        <p class="subtitle">Read each question and select one answer.</p>
-      </div>
-      <div class="question-count" id="question-count">Question 1 of 5</div>
-    </section>
-
-    <div class="progress-track" role="progressbar"
-         aria-label="Question progress" aria-valuemin="1"
-         aria-valuemax="5" aria-valuenow="1" id="progress-track">
-      <div class="progress-fill" id="progress-fill"></div>
-    </div>
-
-    <div class="test-layout">
-      <section class="question-card" aria-labelledby="question-title">
-        <div class="question-meta">
-          <span id="question-number">QUESTION 01</span>
-          <span class="answer-status" id="answer-status">Not answered</span>
+    <div id="test-view">
+      <section class="test-heading">
+        <div>
+          <p class="eyebrow">ASSESSMENT</p>
+          <h1>Knowledge Test</h1>
+          <p class="subtitle">Choose one answer for each question. You can review your answers before submitting.</p>
         </div>
-        <h2 id="question-title">Loading question...</h2>
-        <p class="instruction">Choose one of the three options below.</p>
-        <fieldset class="answer-list" id="answer-list">
-          <legend class="visually-hidden">Answer options</legend>
-        </fieldset>
-        <div class="question-actions">
-          <button class="button button-secondary" id="previous-button" type="button">
-            <span aria-hidden="true">←</span> Previous
-          </button>
-          <button class="button button-primary" id="next-button" type="button">
-            Next question <span aria-hidden="true">→</span>
-          </button>
-        </div>
+        <div class="question-count" id="question-count">Question 1 of 5</div>
       </section>
 
-      <aside class="navigation-card" aria-label="Question navigation">
-        <h3>Questions</h3>
-        <p class="navigation-description">Select a number to open a question.</p>
-        <div class="question-grid" id="question-grid"></div>
-        <div class="legend">
-          <span><i class="legend-dot current"></i> Current</span>
-          <span><i class="legend-dot answered"></i> Answered</span>
-          <span><i class="legend-dot unanswered"></i> Unanswered</span>
-        </div>
-        <div class="completion">
-          <div class="completion-text">
-            <span>Answered</span>
-            <strong id="answered-count">0 / 5</strong>
+      <div class="progress-track" role="progressbar"
+           aria-label="Test progress" aria-valuemin="0"
+           aria-valuemax="5" aria-valuenow="0" id="progress-track">
+        <div class="progress-fill" id="progress-fill"></div>
+      </div>
+
+      <div class="test-layout">
+        <section class="question-card" aria-labelledby="question-title">
+          <div class="question-meta">
+            <span id="question-number">QUESTION 01</span>
+            <span class="answer-status" id="answer-status">Not answered</span>
           </div>
-          <div class="completion-track">
-            <div class="completion-fill" id="completion-fill"></div>
+          <h2 id="question-title">Loading question...</h2>
+          <p class="instruction">Choose one of the three options below.</p>
+          <fieldset class="answer-list" id="answer-list">
+            <legend class="visually-hidden">Answer options</legend>
+          </fieldset>
+          <div class="question-actions">
+            <button class="button button-secondary" id="previous-button" type="button">
+              <span aria-hidden="true">←</span> Previous
+            </button>
+            <button class="button button-primary" id="next-button" type="button">
+              Next question <span aria-hidden="true">→</span>
+            </button>
           </div>
-        </div>
-      </aside>
+        </section>
+
+        <aside class="navigation-card" aria-label="Question navigation">
+          <h3>Questions</h3>
+          <p class="navigation-description">Select a number to open a question.</p>
+          <div class="question-grid" id="question-grid"></div>
+          <div class="legend">
+            <span><i class="legend-dot current"></i> Current</span>
+            <span><i class="legend-dot answered"></i> Answered</span>
+            <span><i class="legend-dot unanswered"></i> Unanswered</span>
+          </div>
+          <div class="completion">
+            <div class="completion-text">
+              <span>Answered</span>
+              <strong id="answered-count">0 / 5</strong>
+            </div>
+            <div class="completion-track">
+              <div class="completion-fill" id="completion-fill"></div>
+            </div>
+          </div>
+        </aside>
+      </div>
     </div>
+
+    <section class="review-view" id="review-view" aria-labelledby="review-title" hidden>
+      <div class="result-heading">
+        <p class="eyebrow">BEFORE YOU SUBMIT</p>
+        <h1 id="review-title">Review your answers</h1>
+        <p class="subtitle">Check your choices. You can still go back and change any answer.</p>
+      </div>
+      <div class="review-summary" id="review-summary"></div>
+      <div class="review-list" id="review-list"></div>
+      <div class="review-actions">
+        <button class="button button-secondary" id="back-to-test-button" type="button">
+          <span aria-hidden="true">←</span> Back to test
+        </button>
+        <button class="button button-primary" id="submit-test-button" type="button">
+          Submit test <span aria-hidden="true">→</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="results-view" id="results-view" aria-labelledby="results-title" hidden>
+      <div class="result-heading">
+        <p class="eyebrow">TEST COMPLETE</p>
+        <h1 id="results-title">Your results</h1>
+        <p class="subtitle">Your answers are now submitted and can no longer be changed.</p>
+      </div>
+      <div class="score-card" id="score-card"></div>
+      <div class="result-list-heading">
+        <h2>Answer review</h2>
+        <p>Your selected answer is shown alongside the correct answer.</p>
+      </div>
+      <div class="result-list" id="result-list"></div>
+      <div class="review-actions">
+        <button class="button button-primary" id="restart-button" type="button">
+          Start a new practice attempt <span aria-hidden="true">↻</span>
+        </button>
+      </div>
+    </section>
 
     <footer class="page-footer">
       <span>Student Test · Practice interface</span>
-      <span>Selections are kept only while the app is open.</span>
+      <span>Practice answers stay on this device while the app is open.</span>
     </footer>
   </main>
+
+  <dialog class="submit-dialog" id="submit-dialog" aria-labelledby="dialog-title">
+    <form method="dialog">
+      <p class="eyebrow">FINAL CHECK</p>
+      <h2 id="dialog-title">Submit your test?</h2>
+      <p id="dialog-message">Once submitted, your answers cannot be changed.</p>
+      <div class="dialog-actions">
+        <button class="button button-secondary" value="cancel">Keep reviewing</button>
+        <button class="button button-primary" id="confirm-submit-button" value="submit">
+          Submit test
+        </button>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>

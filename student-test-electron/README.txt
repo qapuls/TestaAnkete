@@ -1,4 +1,4 @@
-STUDENT TEST - WINDOWS DESKTOP APP
+STUDENT TEST - LOCAL WEB APP AND LEGACY DESKTOP APP
 
 REQUIREMENTS
 - Windows 10 or Windows 11
@@ -10,7 +10,14 @@ RUN THE APP IN DEVELOPMENT
 2. Open the folder in File Explorer.
 3. Click the address bar, type cmd, and press Enter.
 4. Run: npm install
-5. Run: npm start
+5. Run the web system: npm run web
+6. Open http://localhost:3000 in a browser.
+
+On the first start, the system administrator email and a one-time generated
+password are printed in the terminal. Sign in, change the password, enable MFA,
+and create student accounts from the administration page.
+
+The Electron desktop prototype is still available with: npm start
 
 BUILD THE WINDOWS INSTALLER
 1. In the same Command Prompt window, run: npm run dist
@@ -22,7 +29,13 @@ BUILD THE WINDOWS INSTALLER
 IMPORTANT
 - Do not rename or move individual project files away from one another.
 - npm install and the first build require internet access.
-- The packaged application runs locally and does not need a browser or server.
-- Sample answers are stored in memory only while the app is open.
-- No scoring, answer checking, backend, submission, or working timer is included.
+- The web system stores its SQLite database and encryption key in the ignored data folder.
+- Do not expose the development server to the public internet.
+- The sample test can be reviewed, submitted, scored, and restarted.
+- The legacy Electron practice app stores answers in memory only and has no account system.
+- The web app supports persistent accounts, test scores, Excel import and one-time QR access.
+- The web interface is available in English, Russian and Latvian; language and light/dark theme choices are saved in the current browser.
+- The web app is a development MVP; production use requires HTTPS reverse-proxy setup,
+  PostgreSQL migration, institutional identity integration, load/security testing,
+  and scheduled backup/restore procedures.
 - Windows may show a security warning for an unsigned app built locally. Only run installers you built yourself or trust.
