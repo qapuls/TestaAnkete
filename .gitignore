@@ -1,0 +1,17 @@
+**/bin/
+**/obj/
+.tools/
+artifacts/
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+*.apk
+*.aab
+*.msix
+*.exe
+*.pdb
+*.log
+.env
+**/appsettings.*.local.json

@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage
+    x:Class="StudentTesting.Client.MainPage"
+    xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+    Title="Examiq"
+    BackgroundColor="{AppThemeBinding Light={StaticResource Gray100}, Dark={StaticResource Gray950}}">
+    <Grid
+        x:Name="AppLayout"
+        ColumnDefinitions="0,*"
+        RowDefinitions="Auto,*">
+        <Border
+            x:Name="DesktopSidebar"
+            Grid.RowSpan="2"
+            Grid.Column="0"
+            Padding="18,24"
+            BackgroundColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource Gray950}}"
+            Stroke="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray900}}"
+            StrokeShape="Rectangle">
+            <Grid RowDefinitions="Auto,*,Auto">
+                <HorizontalStackLayout Spacing="10" VerticalOptions="Center">
+                    <Border
+                        WidthRequest="36"
+                        HeightRequest="36"
+                        Padding="0"
+                        BackgroundColor="{StaticResource Primary}"
+                        StrokeThickness="0"
+                        StrokeShape="RoundRectangle 11">
+                        <Label
+                            Text="e"
+                            FontFamily="OpenSansSemibold"
+                            FontSize="26"
+                            TextColor="White"
+                            HorizontalTextAlignment="Center"
+                            VerticalTextAlignment="Center" />
+                    </Border>
+                    <Label
+                        Text="examiq"
+                        FontFamily="OpenSansSemibold"
+                        FontSize="21"
+                        TextColor="{AppThemeBinding Light={StaticResource Gray950}, Dark={StaticResource Gray100}}"
+                        VerticalTextAlignment="Center" />
+                </HorizontalStackLayout>
+                <VerticalStackLayout
+                    Grid.Row="1"
+                    x:Name="DesktopNavigation"
+                    Margin="0,32,0,0"
+                    Spacing="8" />
+                <VerticalStackLayout Grid.Row="2" Spacing="8">
+                    <Label x:Name="SidebarAccountLabel" Style="{StaticResource MutedText}" LineBreakMode="TailTruncation" />
+                    <Button x:Name="SidebarSignOutButton" Text="Sign out" Style="{StaticResource TextAction}" HorizontalOptions="Start" />
+                </VerticalStackLayout>
+            </Grid>
+        </Border>
+
+        <ScrollView
+            x:Name="MobileNavigationScroll"
+            Grid.Row="0"
+            Grid.Column="1"
+            Orientation="Horizontal"
+            BackgroundColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource Gray950}}"
+            IsVisible="False">
+            <HorizontalStackLayout x:Name="MobileNavigation" Padding="12,8" Spacing="8" />
+        </ScrollView>
+
+        <ScrollView
+            x:Name="ContentScroll"
+            Grid.Row="1"
+            Grid.Column="1"
+            BackgroundColor="{AppThemeBinding Light={StaticResource Gray100}, Dark={StaticResource Gray950}}">
+            <VerticalStackLayout
+                x:Name="PageContent"
+                Padding="42,28,42,48"
+                Spacing="18"
+                MaximumWidthRequest="960"
+                HorizontalOptions="Center"
+                VerticalOptions="Start" />
+        </ScrollView>
+
+        <Grid
+            x:Name="ModalOverlay"
+            Grid.RowSpan="2"
+            Grid.ColumnSpan="2"
+            IsVisible="False"
+            BackgroundColor="#990B1020"
+            InputTransparent="False"
+            ZIndex="10">
+            <Border
+                x:Name="ModalCard"
+                WidthRequest="420"
+                MaximumWidthRequest="560"
+                HorizontalOptions="Center"
+                VerticalOptions="Center"
+                Padding="24"
+                BackgroundColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource Gray900}}"
+                Stroke="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray600}}"
+                StrokeShape="RoundRectangle 18">
+                <VerticalStackLayout x:Name="ModalContent" Spacing="16" />
+            </Border>
+        </Grid>
+    </Grid>
+</ContentPage>
