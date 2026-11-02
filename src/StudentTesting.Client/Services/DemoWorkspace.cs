@@ -4,7 +4,7 @@ using ClosedXML.Excel;
 
 namespace StudentTesting.Client.Services;
 
-public sealed class DemoWorkspace
+public sealed partial class DemoWorkspace
 {
     private readonly DemoWorkspaceStore _store;
     private readonly Dictionary<Guid, List<QuizQuestion>> _questions = [];
@@ -34,6 +34,7 @@ public sealed class DemoWorkspace
             SaveState();
         else
             Restore(snapshot);
+        EnsureStudioExamples();
         _initialized = true;
     }
 
@@ -41,6 +42,7 @@ public sealed class DemoWorkspace
     {
         ClearState();
         SeedDefaults();
+        EnsureStudioExamples();
         SaveState();
         _initialized = true;
     }
@@ -84,6 +86,40 @@ public sealed class DemoWorkspace
                 new("A reliable source is one that is...", "very recent", "trustworthy", "very long", "anonymous", "B"),
                 new("Choose the closest meaning to \"significant\".", "ordinary", "temporary", "important", "uncertain", "C")
             ]);
+        SeedLearningHistory();
+    }
+
+    private void SeedLearningHistory()
+    {
+        // Seed snapshots directly: demo history must not run live attempts or persist halfway through initialization.
+        var quizId = Guid.Parse("a6d05de2-78a2-48ed-b5c2-1584c12a3854");
+        AddQuiz(quizId, "Digital literacy & information security", 20, 3, false,
+        [
+            new("Which action best protects an institutional account?", "Reuse a password", "Enable multifactor authentication", "Share the login", "Disable updates", "B"),
+            new("You receive an unexpected sign-in link. What should you do?", "Enter your password", "Forward it to students", "Open the official site directly", "Reply with a code", "C"),
+            new("Which source is most suitable for academic research?", "An anonymous comment", "An unsourced post", "A promotional banner", "A peer-reviewed publication", "D"),
+            new("Where should confidential student records be kept?", "An approved access-controlled system", "A public folder", "A shared personal account", "An open chat", "A"),
+            new("What does a backup restore test verify?", "The desktop theme", "That saved data can be recovered", "The Wi-Fi password", "The screen resolution", "B")
+        ]);
+        var students = _users.Where(u => u.Role == Roles.Student).ToArray();
+        for (var index = 0; index < students.Length; index++)
+        {
+            var questions = _questions[quizId];
+            var review = questions.Select((q, n) => {
+                var correct = _correctOptions[q.Id];
+                var selected = n == index ? "C" : correct;
+                string Answer(string option) => option switch { "A" => q.OptionA, "B" => q.OptionB, "C" => q.OptionC, _ => q.OptionD };
+                return new QuestionReview(q.Id, q.Text, Answer(selected), Answer(correct), selected == correct);
+            }).ToArray();
+            var id = Guid.NewGuid();
+            var ended = DateTimeOffset.UtcNow.AddDays(-index - 1);
+            _results.Add(new AttemptResult(id, quizId, _quizSummaries[quizId].Title, students[index].Name,
+                ended.AddMinutes(-8), ended, review.Count(r => r.IsCorrect), review.Length, review));
+            _resultOwners.Add(id, students[index].Id);
+        }
+        // The first student has an assigned invitation, ready to exercise the complete offline flow.
+        var assigned = Guid.Parse("f4d15b43-18a7-4e8f-a790-245c803c0921");
+        _invites.Add("sample-assignment", new DemoInviteState(Guid.NewGuid(), assigned, DateTimeOffset.UtcNow.AddYears(1), students[0].Id));
     }
 
     public IReadOnlyList<DemoUser> Users => _users;
@@ -126,16 +162,7 @@ public sealed class DemoWorkspace
     {
         ValidateQuiz(title, durationMinutes, maxAttempts);
         var id = Guid.NewGuid();
-        var source = GetQuestions(Guid.Parse("f4d15b43-18a7-4e8f-a790-245c803c0921"));
-        var questions = source.Select(question => new QuizQuestion(
-            Guid.NewGuid(),
-            question.Text,
-            question.OptionA,
-            question.OptionB,
-            question.OptionC,
-            question.OptionD)).ToList();
-        foreach (var question in questions)
-            _correctOptions[question.Id] = _correctOptions[source.First(item => item.Text == question.Text).Id];
+        var questions = new List<QuizQuestion>();
 
         _questions.Add(id, questions);
         var summary = new QuizSummary(id, title.Trim(), durationMinutes, questions.Count, maxAttempts, requiresInvitation);
@@ -191,11 +218,14 @@ public sealed class DemoWorkspace
         foreach (var (questionId, correct) in correctOptions)
             _correctOptions.Add(questionId, correct);
         _quizSummaries[quizId] = _quizSummaries[quizId] with { QuestionCount = questions.Count };
+        if (GetRules(quizId).QuestionLimit > questions.Count) _rules[quizId] = GetRules(quizId) with { QuestionLimit = 0 };
         SaveState();
     }
 
     public InviteCreated CreateInvite(Guid quizId, int validForMinutes)
     {
+        if (!_quizSummaries.ContainsKey(quizId)) throw new InvalidOperationException("Assessment not found.");
+        if (validForMinutes is < 1 or > 1440) throw new InvalidOperationException("Choose a validity period from 1 to 1440 minutes.");
         if (_inactiveQuizzes.Contains(quizId))
             throw new InvalidOperationException("This test is inactive.");
         var quiz = _quizSummaries[quizId];
@@ -212,6 +242,7 @@ public sealed class DemoWorkspace
 
     public RedeemedInvite RedeemInvite(string token, Guid studentId)
     {
+        if (!_users.Any(u => u.Id == studentId && u.IsActive && u.Role == Roles.Student)) throw new InvalidOperationException("Choose an active student account.");
         if (!_invites.TryGetValue(token.Trim(), out var invite))
             throw new InvalidOperationException("This demo invitation is invalid.");
         if (invite.ExpiresAtUtc <= DateTimeOffset.UtcNow)
@@ -226,6 +257,8 @@ public sealed class DemoWorkspace
     }
 
     public bool CanStart(Guid quizId, Guid studentId) =>
+        _users.Any(u => u.Id == studentId && u.IsActive && u.Role == Roles.Student) &&
+        _questions.TryGetValue(quizId, out var readyQuestions) && readyQuestions.Count > 0 &&
         !_inactiveQuizzes.Contains(quizId) &&
         (!_quizSummaries[quizId].RequiresInvitation ||
          _invites.Values.Any(invite => invite.QuizId == quizId && invite.RedeemedBy == studentId)) &&
@@ -246,13 +279,13 @@ public sealed class DemoWorkspace
             quiz.Title,
             now,
             now.AddMinutes(quiz.DurationMinutes),
-            GetQuestions(quizId).Select(question => new AttemptQuestion(question.Id, question.Text, question.OptionA, question.OptionB, question.OptionC, question.OptionD, null)).ToArray());
+            BuildVariant(quizId, out var answerKey));
         _attempts.Add(id, new DemoAttemptState(
             quizId,
             studentId,
             attempt,
             [],
-            attempt.Questions.ToDictionary(question => question.Id, question => _correctOptions[question.Id])));
+            answerKey));
         SaveState();
         return attempt;
     }
@@ -272,34 +305,39 @@ public sealed class DemoWorkspace
     {
         if (!_attempts.TryGetValue(attemptId, out var state))
             throw new InvalidOperationException("This demo attempt is no longer active.");
+        if (DateTimeOffset.UtcNow >= state.Attempt.EndsAtUtc) throw new InvalidOperationException("The assessment time has expired.");
+        ValidateAnswers(state, selectedOptions);
         _attempts[attemptId] = state with { Answers = new Dictionary<Guid, string?>(selectedOptions) };
         SaveState();
     }
 
     public AttemptResult SubmitAttempt(AttemptInProgress attempt, IReadOnlyDictionary<Guid, string?> selectedOptions)
     {
-        if (!_attempts.Remove(attempt.AttemptId, out var state))
+        if (!_attempts.TryGetValue(attempt.AttemptId, out var state))
             throw new InvalidOperationException("This demo attempt has already been submitted.");
+        if (DateTimeOffset.UtcNow >= state.Attempt.EndsAtUtc) selectedOptions = state.Answers;
+        ValidateAnswers(state, selectedOptions);
         var review = state.Attempt.Questions.Select(question =>
         {
             var selected = selectedOptions.GetValueOrDefault(question.Id);
             return new QuestionReview(
                 question.Id,
                 question.Text,
-                GetOption(question, selected),
-                GetOption(question, state.CorrectOptions[question.Id])!,
-                selected == state.CorrectOptions[question.Id]);
+                DisplayAnswer(question, selected),
+                DisplayAnswer(question, state.CorrectOptions[question.Id])!,
+                AnswersMatch(question.Kind, selected, state.CorrectOptions[question.Id]), question.Kind);
         }).ToArray();
         var result = new AttemptResult(
             attempt.AttemptId,
             state.QuizId,
-            _quizSummaries[state.QuizId].Title,
+            state.Attempt.QuizTitle,
             _users.Single(user => user.Id == state.UserId).Name,
-            attempt.StartedAtUtc,
+            state.Attempt.StartedAtUtc,
             DateTimeOffset.UtcNow,
             review.Count(item => item.IsCorrect),
             review.Length,
             review);
+        _attempts.Remove(attempt.AttemptId);
         _results.Add(result);
         _resultOwners.Add(attempt.AttemptId, state.UserId);
         SaveState();
@@ -371,6 +409,7 @@ public sealed class DemoWorkspace
         _credentials.Clear();
         _users.Clear();
         _quizSummaries.Clear();
+        _rules.Clear();
     }
 
     private void SaveState() => _store.Save(new DemoWorkspaceSnapshot(
@@ -383,7 +422,8 @@ public sealed class DemoWorkspace
         _results,
         _resultOwners,
         _inactiveQuizzes,
-        _quizSummaries));
+        _quizSummaries,
+        _rules));
 
     private void Restore(DemoWorkspaceSnapshot snapshot)
     {
@@ -408,6 +448,8 @@ public sealed class DemoWorkspace
         _inactiveQuizzes.UnionWith(snapshot.InactiveQuizzes);
         foreach (var item in snapshot.QuizSummaries)
             _quizSummaries.Add(item.Key, item.Value);
+        if (snapshot.Rules is not null)
+            foreach (var item in snapshot.Rules) _rules.Add(item.Key, item.Value);
     }
 
     private static bool IsValidPassword(string password) =>

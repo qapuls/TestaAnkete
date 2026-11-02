@@ -21,6 +21,7 @@ public sealed class DemoWorkspacePersistenceTests
             workspace.Initialize();
             var student = workspace.Authenticate("student.demo@demo.invalid", "DemoStudent2026!")!;
             var quiz = workspace.CreateQuiz("Persistence check", 10, 1, true);
+            workspace.SaveQuestion(quiz.Id, new QuizQuestion(Guid.NewGuid(), "Saved question", "One", "Two", "Three", "Four"), "A");
             var invitation = workspace.CreateInvite(quiz.Id, 60);
             workspace.RedeemInvite(invitation.Token, student.Id);
             var attempt = workspace.StartAttempt(quiz.Id, student.Id);

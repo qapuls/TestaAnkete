@@ -1,0 +1,196 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+
+namespace StudentTesting.Client.Services;
+
+public static partial class LocalizationCatalog
+{
+    private static readonly IReadOnlyDictionary<string,(string Lv,string Ru)> StudioTranslations = new Dictionary<string,(string,string)>(StringComparer.Ordinal)
+    {
+        ["+ Add question"]=("+ Pievienot jautājumu","+ Добавить вопрос"),
+        ["+ Add user"]=("+ Pievienot lietotāju","+ Добавить пользователя"),
+        ["+ Create assessment"]=("+ Izveidot testu","+ Создать тест"),
+        ["Accepted answer (not case-sensitive)"]=("Pareizā atbilde (reģistrs nav svarīgs)","Правильный ответ (без учёта регистра)"),
+        ["Add a workspace member"]=("Pievienot dalībnieku","Добавить участника"),
+        ["Add your first question in the Questions tab to see a preview."]=("Lai skatītu priekšskatījumu, cilnē Jautājumi pievienojiet pirmo jautājumu.","Добавьте первый вопрос на вкладке «Вопросы», чтобы увидеть предпросмотр."),
+        ["All answers are correct. Well done!"]=("Visas atbildes ir pareizas. Lieliski!","Все ответы верные. Отлично!"),
+        ["An assessment can contain up to 200 questions."]=("Testā var būt līdz 200 jautājumiem.","В тесте может быть до 200 вопросов."),
+        ["Answer key"]=("Pareizā atbilde","Ключ ответа"),
+        ["Assessment not found."]=("Tests nav atrasts.","Тест не найден."),
+        ["Assessment settings"]=("Testa iestatījumi","Настройки теста"),
+        ["Assessment title"]=("Testa nosaukums","Название теста"),
+        ["Attempts (1–100)"]=("Mēģinājumi (1–100)","Попытки (1–100)"),
+        ["Check title, duration, attempts and sample size. The sample cannot exceed the question bank."]=("Pārbaudiet nosaukumu, ilgumu, mēģinājumus un izlases lielumu. Izlase nedrīkst pārsniegt jautājumu skaitu.","Проверьте название, время, попытки и размер выборки. Выборка не может превышать число вопросов."),
+        ["Choose a format"]=("Izvēlieties formātu","Выберите формат"),
+        ["Choose a supported question type."]=("Izvēlieties atbalstītu jautājuma veidu.","Выберите поддерживаемый тип вопроса."),
+        ["Create QR invitation"]=("Izveidot QR uzaicinājumu","Создать QR-приглашение"),
+        ["Create an assessment"]=("Izveidot testu","Создать тест"),
+        ["Delete"]=("Dzēst","Удалить"),
+        ["Demo · Switch role"]=("Demo · Mainīt lomu","Демо · Сменить роль"),
+        ["Duplicate"]=("Dublēt","Дублировать"),
+        ["Duplicate assessment"]=("Dublēt testu","Дублировать тест"),
+        ["Each question is worth one point. Save before switching questions."]=("Katrs jautājums ir viena punkta vērts. Pirms jautājuma maiņas saglabājiet izmaiņas.","За каждый вопрос — один балл. Сохраните изменения перед переходом к другому вопросу."),
+        ["Enter a question of 1–4,000 characters."]=("Ievadiet jautājumu ar 1–4000 rakstzīmēm.","Введите вопрос длиной от 1 до 4000 символов."),
+        ["Enter an accepted answer of 1–500 characters."]=("Ievadiet pareizo atbildi ar 1–500 rakstzīmēm.","Введите правильный ответ длиной от 1 до 500 символов."),
+        ["Explore the demo  →"]=("Atvērt demo  →","Открыть демо  →"),
+        ["Fill in every answer option."]=("Aizpildiet visus atbilžu variantus.","Заполните все варианты ответа."),
+        ["Find a question"]=("Meklēt jautājumu","Найти вопрос"),
+        ["Import Excel (.xlsx)"]=("Importēt Excel (.xlsx)","Импорт Excel (.xlsx)"),
+        ["Institution connection"]=("Savienojums ar iestādi","Подключение к учреждению"),
+        ["Institution sign-in requires a configured server. The demo is fully local; Microsoft sign-in, MFA and shared records require your institution’s infrastructure."]=("Lai pierakstītos iestādē, vajadzīgs konfigurēts serveris. Demo darbojas lokāli; Microsoft pierakstīšanās, MFA un kopīgi dati ir atkarīgi no iestādes infrastruktūras.","Для входа в учреждение нужен настроенный сервер. Демо работает локально; вход Microsoft, MFA и общие данные требуют инфраструктуры учреждения."),
+        ["Instructions must be under 4,000 characters."]=("Norādījumi nedrīkst pārsniegt 4000 rakstzīmes.","Инструкция не должна превышать 4000 символов."),
+        ["Instructions shown before starting"]=("Norādījumi pirms testa sākšanas","Инструкция перед началом теста"),
+        ["Leading and trailing spaces are ignored. Spelling must otherwise match. One point for a correct answer."]=("Atstarpes sākumā un beigās netiek ņemtas vērā. Pārējai rakstībai jāsakrīt. Par pareizu atbildi — viens punkts.","Пробелы по краям игнорируются. Написание должно совпадать. За правильный ответ — один балл."),
+        ["Manage  →"]=("Pārvaldīt  →","Управление  →"),
+        ["Minutes (1–600)"]=("Minūtes (1–600)","Минуты (1–600)"),
+        ["No assessments match. Try another search or create a new assessment."]=("Nav atbilstošu testu. Mainiet meklēšanu vai izveidojiet jaunu testu.","Тесты не найдены. Измените поиск или создайте новый тест."),
+        ["No matching results. Try another filter or complete an assessment as a student."]=("Nav atbilstošu rezultātu. Mainiet filtru vai izpildiet testu kā students.","Результаты не найдены. Измените фильтр или пройдите тест как студент."),
+        ["Open editor  →"]=("Atvērt redaktoru  →","Открыть редактор  →"),
+        ["PREVIEW · This does not start a timed attempt or save a result. Changes must be saved before previewing."]=("PRIEKŠSKATĪJUMS · Mēģinājums netiek sākts un rezultāts netiek saglabāts. Pirms priekšskatījuma saglabājiet izmaiņas.","ПРЕДПРОСМОТР · Попытка не запускается, результат не сохраняется. Сначала сохраните изменения."),
+        ["Period"]=("Periods","Период"),
+        ["Question type"]=("Jautājuma veids","Тип вопроса"),
+        ["READY WHEN YOU ARE"]=("PIEEJAMIE TESTI","ДОСТУПНЫЕ ТЕСТЫ"),
+        ["RECENT SUBMISSIONS"]=("JAUNĀKIE REZULTĀTI","ПОСЛЕДНИЕ РЕЗУЛЬТАТЫ"),
+        ["Random sample (0 = all)"]=("Nejauša izlase (0 = visi)","Случайная выборка (0 = все)"),
+        ["Random samples and shuffled options create individual variants automatically. Every attempt keeps its own answer key, even if you edit the test later. Students can always review their submitted answers."]=("Nejauša izlase un sajauktas atbildes automātiski izveido individuālus variantus. Katram mēģinājumam saglabājas savs atbilžu atslēgas momentuzņēmums. Studenti var pārskatīt iesniegtās atbildes.","Выборка и перемешивание автоматически создают индивидуальные варианты. У каждой попытки сохраняется собственный ключ, даже если тест позже изменён. Студентам доступен разбор отправленных ответов."),
+        ["Ready to share"]=("Gatavs kopīgošanai","Приглашение готово"),
+        ["Rules & access"]=("Noteikumi un piekļuve","Правила и доступ"),
+        ["Save rules"]=("Saglabāt noteikumus","Сохранить правила"),
+        ["Search assessments"]=("Meklēt testus","Поиск тестов"),
+        ["Search student, email or assessment"]=("Meklēt studentu, e-pastu vai testu","Поиск по студенту, почте или тесту"),
+        ["Select the correct answer(s)."]=("Atzīmējiet pareizās atbildes.","Отметьте правильные ответы."),
+        ["Sort"]=("Kārtošana","Сортировка"),
+        ["Start with your first question, or import an Excel question sheet."]=("Pievienojiet pirmo jautājumu vai importējiet Excel lapu.","Добавьте первый вопрос или импортируйте таблицу Excel."),
+        ["Status"]=("Statuss","Статус"),
+        ["Teacher authoring is enabled in this local demo. Institution access remains controlled by the server’s assigned roles."]=("Šajā lokālajā demo pasniedzējs var veidot testus. Iestādes piekļuvi nosaka servera piešķirtās lomas.","В локальном демо преподаватель может создавать тесты. Доступ в учреждении определяется серверными ролями."),
+        ["The connected API currently supports Excel import and basic settings. The advanced editor is available in the local demo."]=("Pašreizējais API atbalsta Excel importu un pamatiestatījumus. Paplašinātais redaktors pieejams lokālajā demo.","Текущий API поддерживает импорт Excel и базовые настройки. Расширенный редактор доступен в локальном демо."),
+        ["The question sample must be between 0 (all questions) and the size of the question bank."]=("Izlases lielumam jābūt no 0 (visi jautājumi) līdz jautājumu skaitam bankā.","Размер выборки должен быть от 0 (все вопросы) до числа вопросов в наборе."),
+        ["Type a short answer"]=("Ievadiet īsu atbildi","Введите короткий ответ"),
+        ["Type your answer"]=("Ievadiet atbildi","Введите ответ"),
+        ["View attempt →"]=("Skatīt mēģinājumu →","Открыть попытку →"),
+        ["What would you like to ask?"]=("Ievadiet jautājumu","Введите текст вопроса"),
+        ["Your assessment workspace"]=("Jūsu testēšanas vide","Ваше пространство тестирования"),
+        ["Choose a role to explore a complete local workflow. You can switch roles at any time."]=("Izvēlieties lomu, lai izmēģinātu lokālo darbplūsmu. Lomu var mainīt jebkurā laikā.","Выберите роль для работы с локальным демо. Роль можно сменить в любой момент."),
+        ["Build assessments and review results in the local demo."]=("Veidojiet testus un pārskatiet rezultātus lokālajā demo.","Создавайте тесты и просматривайте результаты в локальном демо."),
+        ["Your institution, connected."]=("Savienojums ar jūsu iestādi.","Подключение к вашему учреждению."),
+        ["← Library"]=("← Testu bibliotēka","← Библиотека"),
+        ["Single choice"]=("Viena atbilde","Один ответ"),
+        ["Multiple answers"]=("Vairākas atbildes","Несколько ответов"),
+        ["True / False"]=("Patiess / aplams","Верно / неверно"),
+        ["Short answer"]=("Īsā atbilde","Короткий ответ"),
+        ["True"]=("Patiess","Верно"), ["False"]=("Aplams","Неверно"),
+        ["Questions"]=("Jautājumi","Вопросы"), ["Preview"]=("Priekšskatījums","Предпросмотр"),
+        ["New question"]=("Jauns jautājums","Новый вопрос"), ["Edit question"]=("Rediģēt jautājumu","Редактировать вопрос"),
+        ["Select every correct answer. Students must select the exact set."]=("Atzīmējiet visas pareizās atbildes. Studentam jāizvēlas precīzi šī kopa.","Отметьте все правильные ответы. Студент должен выбрать именно этот набор."),
+        ["Select the correct answer."]=("Atzīmējiet pareizo atbildi.","Отметьте правильный ответ."),
+        ["Select all correct answers"]=("Izvēlieties visas pareizās atbildes","Выберите все правильные ответы"),
+        ["Select one answer"]=("Izvēlieties vienu atbildi","Выберите один ответ"),
+        ["Add to assessment"]=("Pievienot testam","Добавить в тест"), ["Save question"]=("Saglabāt jautājumu","Сохранить вопрос"),
+        ["Move up"]=("Pārvietot augšup","Переместить выше"), ["Move down"]=("Pārvietot lejup","Переместить ниже"),
+        ["Leave without saving?"]=("Iziet nesaglabājot?","Выйти без сохранения?"),
+        ["Your current changes have not been saved. Save the question or settings to keep them."]=("Izmaiņas nav saglabātas. Lai tās paturētu, saglabājiet jautājumu vai iestatījumus.","Изменения не сохранены. Сохраните вопрос или настройки, чтобы не потерять их."),
+        ["Discard changes"]=("Atmest izmaiņas","Отменить изменения"),
+        ["Delete this question?"]=("Dzēst šo jautājumu?","Удалить этот вопрос?"),
+        ["Existing submitted results and active attempts keep their original question snapshot."]=("Iesniegtie rezultāti un aktīvie mēģinājumi saglabā sākotnējo jautājuma momentuzņēmumu.","Сданные результаты и активные попытки сохранят исходную версию вопроса."),
+        ["Delete question"]=("Dzēst jautājumu","Удалить вопрос"),
+        ["Shuffle question order for each attempt"]=("Sajaukt jautājumu secību katrā mēģinājumā","Перемешивать вопросы в каждой попытке"),
+        ["Shuffle answer options for choice questions"]=("Sajaukt atbilžu variantus izvēles jautājumos","Перемешивать варианты ответов"),
+        ["Require a one-time QR invitation"]=("Pieprasīt vienreizēju QR uzaicinājumu","Требовать одноразовое QR-приглашение"),
+        ["Deactivate assessment?"]=("Deaktivizēt testu?","Деактивировать тест?"),
+        ["It will disappear from the active library. Previous results remain available."]=("Tests vairs nebūs aktīvajā bibliotēkā. Iepriekšējie rezultāti saglabāsies.","Тест исчезнет из активной библиотеки. Прежние результаты сохранятся."),
+        ["All assessments"]=("Visi testi","Все тесты"), ["Ready"]=("Gatavi","Готовые"), ["Drafts"]=("Melnraksti","Черновики"),
+        ["All time"]=("Visi periodi","Всё время"), ["Last 7 days"]=("Pēdējās 7 dienas","Последние 7 дней"), ["Last 30 days"]=("Pēdējās 30 dienas","Последние 30 дней"),
+        ["Newest first"]=("Jaunākie vispirms","Сначала новые"), ["Highest score"]=("Augstākais vērtējums","Сначала высокие оценки"), ["Lowest score"]=("Zemākais vērtējums","Сначала низкие оценки"),
+        ["Show incorrect answers only"]=("Rādīt tikai kļūdainās atbildes","Показывать только ошибки"),
+        ["Attempt details"]=("Mēģinājuma informācija","Результат попытки"), ["Back to results"]=("Atpakaļ uz rezultātiem","К результатам"),
+        ["Question saved on this device."]=("Jautājums saglabāts šajā ierīcē.","Вопрос сохранён на этом устройстве."),
+        ["Rules saved."]=("Noteikumi saglabāti.","Правила сохранены."),
+        ["Assessment created. Add your first question or import Excel."]=("Tests izveidots. Pievienojiet jautājumu vai importējiet Excel.","Тест создан. Добавьте вопрос или импортируйте Excel."),
+        ["Start from scratch. Add questions directly or import an Excel workbook."]=("Sāciet no jauna. Pievienojiet jautājumus redaktorā vai importējiet Excel failu.","Начните с чистого листа. Добавьте вопросы в редакторе или импортируйте Excel."),
+        ["DRAFT · Add questions to make this assessment available"]=("MELNRAKSTS · Pievienojiet jautājumus, lai tests būtu pieejams","ЧЕРНОВИК · Добавьте вопросы, чтобы тест стал доступен"),
+        ["Individual variants"]=("Individuāli varianti","Индивидуальные варианты"),
+        ["READY"]=("GATAVS","ГОТОВ"), ["QR access"]=("QR piekļuve","Доступ по QR"),
+        ["Open to signed-in students"]=("Pieejams autorizētiem studentiem","Доступен вошедшим студентам"),
+        ["Questions not ready"]=("Jautājumi vēl nav gatavi","Вопросы ещё не готовы"), ["Attempt limit reached"]=("Sasniegts mēģinājumu limits","Лимит попыток исчерпан"),
+        ["Connected assessment settings"]=("Iestādes testa iestatījumi","Настройки теста учреждения"), ["Connected institution workspace"]=("Iestādes darba vide","Рабочее пространство учреждения"),
+        ["Assessment"]=("Tests","Тест"), ["Active"]=("Aktīvs","Активен"), ["Inactive"]=("Neaktīvs","Неактивен"),
+        ["CORRECT"]=("PAREIZI","ВЕРНО"), ["NEEDS REVIEW"]=("JĀPĀRSKATA","ТРЕБУЕТ РАЗБОРА"),
+        ["Selected answer: {0}"]=("Izvēlētā atbilde: {0}","Выбранный ответ: {0}"),
+        ["Correct answer: {0}"]=("Pareizā atbilde: {0}","Правильный ответ: {0}"),
+        ["Workspace  /  {0}"]=("Darba vide  /  {0}","Рабочее пространство  /  {0}"),
+        ["QUESTION BANK  /  {0}"]=("JAUTĀJUMU BANKA  /  {0}","НАБОР ВОПРОСОВ  /  {0}"),
+        ["QUESTION {0} · {1}"]=("JAUTĀJUMS {0} · {1}","ВОПРОС {0} · {1}"),
+        ["QUESTION {0}  /  {1}"]=("JAUTĀJUMS {0}  /  {1}","ВОПРОС {0}  /  {1}"),
+        ["Answer {0}"]=("Atbilde {0}","Ответ {0}"),
+        ["{0} questions · {1} min · {2} attempt(s) · Saved on this device"]=("{0} jautājumi · {1} min · {2} mēģinājumi · Saglabāts šajā ierīcē","Вопросов: {0} · {1} мин · Попыток: {2} · Сохранено на устройстве"),
+        ["{0} assessments · {1} ready · {2} drafts"]=("Testi: {0} · Gatavi: {1} · Melnraksti: {2}","Тестов: {0} · Готовых: {1} · Черновиков: {2}"),
+        ["{0} questions  ·  {1} min  ·  {2} attempt(s)  ·  {3}"]=("Jautājumi: {0} · {1} min · Mēģinājumi: {2} · {3}","Вопросов: {0} · {1} мин · Попыток: {2} · {3}"),
+        ["{0} of {1} submissions · Exports include the filtered rows"]=("Rezultāti: {0} no {1} · Eksportā iekļautas atlasītās rindas","Результатов: {0} из {1} · Экспортируются отфильтрованные строки"),
+        ["You answered {0} out of {1} questions correctly."]=("Jūs pareizi atbildējāt uz {0} no {1} jautājumiem.","Вы правильно ответили на {0} из {1} вопросов."),
+        ["{0} · {1} out of {2} questions correct."]=("{0} · Pareizi: {1} no {2} jautājumiem.","{0} · Правильно: {1} из {2} вопросов."),
+        ["{0} question(s) unanswered. After submission, your answers cannot be changed."]=("Neatbildēti jautājumi: {0}. Pēc iesniegšanas atbildes nevar mainīt.","Без ответа: {0}. После отправки ответы нельзя изменить."),
+        ["{0}-question sample"]=("{0} jautājumu izlase","Выборка из {0} вопросов"),
+        ["{0} submissions · {1}% average"]=("Rezultāti: {0} · Vidēji: {1}%","Результатов: {0} · В среднем: {1}%"),
+        ["This invitation can be redeemed by one signed-in student before it expires."]=("Šo uzaicinājumu pirms termiņa beigām var izmantot viens autorizēts students.","Приглашение может использовать один вошедший студент до истечения срока."),
+        ["Everything you need to assess."]=("Viss nepieciešamais testēšanai.","Всё для проведения тестов."),
+        ["Choose your workspace. Your work stays on this device."]=("Izvēlieties darba vidi. Darbs tiek saglabāts šajā ierīcē.","Выберите рабочее пространство. Данные сохраняются на этом устройстве."),
+        ["Appearance"]=("Izskats","Оформление"), ["Language"]=("Valoda","Язык"),
+        ["Version {0}"]=("Versija {0}","Версия {0}"),
+        ["Demo workspace"]=("Demo darba vide","Демо-пространство"),
+        ["Save changes before closing the application."]=("Pirms lietotnes aizvēršanas saglabājiet izmaiņas.","Сохраните изменения перед закрытием приложения."),
+        ["Examiq"]=("Examiq","Examiq"),
+        ["A short answer cannot exceed 500 characters."]=("Īsā atbilde nedrīkst pārsniegt 500 rakstzīmes.","Короткий ответ не может превышать 500 символов."),
+        ["The assessment time has expired."]=("Testam atvēlētais laiks ir beidzies.","Время теста истекло."),
+        ["Choose an active student account."]=("Izvēlieties aktīvu studenta kontu.","Выберите активную учётную запись студента."),
+        ["Select a valid answer option."]=("Izvēlieties derīgu atbildes variantu.","Выберите допустимый вариант ответа."),
+        ["The answer does not belong to this attempt."]=("Atbilde nepieder šim mēģinājumam.","Ответ не относится к этой попытке."),
+        ["Back to library"]=("Atpakaļ uz bibliotēku","К библиотеке"),
+        ["Back to test library"]=("Atpakaļ uz testu bibliotēku","К библиотеке тестов"),
+        ["Begin assessment"]=("Sākt testu","Начать тест"),
+        ["Ready to begin?"]=("Vai sākt testu?","Готовы начать?"),
+        ["Review my progress"]=("Skatīt manu progresu","Посмотреть мой прогресс"),
+        ["Create an individual account and assign the appropriate access."]=("Izveidojiet individuālu kontu un piešķiriet atbilstošu piekļuvi.","Создайте индивидуальную учётную запись и назначьте доступ."),
+        ["Edit the connected assessment."]=("Rediģējiet iestādes testu.","Редактируйте тест учреждения."),
+        ["Choose an assessment below. Take your time to read the instructions before you begin."]=("Izvēlieties testu zemāk. Pirms sākšanas izlasiet norādījumus.","Выберите тест ниже. Перед началом прочитайте инструкцию."),
+        ["Your completed assessments and answer reviews, in one place."]=("Pabeigtie testi un atbilžu pārskats vienuviet.","Завершённые тесты и разбор ответов в одном месте."),
+        ["Temporary password"]=("Pagaidu parole","Временный пароль"),
+        ["ASSESSMENT STUDIO  /  LOCAL DEMO"]=("TESTU REDAKTORS  /  LOKĀLAIS DEMO","РЕДАКТОР ТЕСТОВ  /  ЛОКАЛЬНОЕ ДЕМО"),
+        ["EXAMIQ  /  ASSESSMENT STUDIO"]=("EXAMIQ  /  TESTĒŠANAS VIDE","EXAMIQ  /  СИСТЕМА ТЕСТИРОВАНИЯ"),
+        ["NEW ASSESSMENT"]=("JAUNS TESTS","НОВЫЙ ТЕСТ"),
+        ["DEMO · RESULT"]=("DEMO · REZULTĀTS","ДЕМО · РЕЗУЛЬТАТ"),
+        ["TEST LIBRARY / ASSESSMENT SETTINGS"]=("TESTU BIBLIOTĒKA / IESTATĪJUMI","БИБЛИОТЕКА ТЕСТОВ / НАСТРОЙКИ"),
+        ["TEST LIBRARY / INVITATION"]=("TESTU BIBLIOTĒKA / UZAICINĀJUMS","БИБЛИОТЕКА ТЕСТОВ / ПРИГЛАШЕНИЕ"),
+        ["DRAFT / QUESTIONS NEEDED"]=("MELNRAKSTS / JĀPIEVIENO JAUTĀJUMI","ЧЕРНОВИК / НУЖНЫ ВОПРОСЫ"),
+        ["READY / ASSESSMENT"]=("GATAVS / TESTS","ГОТОВ / ТЕСТ"),
+        ["Assessment overview"]=("Testu pārskats","Обзор тестирования"),
+        ["Create, assign and review assessments in one workspace."]=("Veidojiet un piešķiriet testus, pārskatiet rezultātus vienuviet.","Создавайте и назначайте тесты, просматривайте результаты в одном месте."),
+        ["{0} questions  ·  {1} min  ·  Up to {2} attempt(s)"]=("{0} jautājumi · {1} min · Līdz {2} mēģinājumiem","Вопросов: {0} · {1} мин · До {2} попыток"),
+        ["{0} · {1} minutes · {2} questions.\n\n{3}\n\nThe timer starts immediately. You can revisit answers before submitting."]=("{0} · {1} minūtes · {2} jautājumi.\n\n{3}\n\nLaika atskaite sākas uzreiz. Pirms iesniegšanas atbildes var pārskatīt.","{0} · {1} мин · Вопросов: {2}.\n\n{3}\n\nТаймер запускается сразу. До отправки можно вернуться к ответам.")
+    };
+
+    // Anchored templates cover legacy interpolated UI text; new screens use explicit format keys.
+    private static readonly (Regex Pattern,string Key)[] TemplatePatterns = StudioTranslations.Keys.Where(k=>k.Contains("{0}"))
+        .Select(k=>(BuildTemplatePattern(k),k)).ToArray();
+
+    private static Regex BuildTemplatePattern(string template)
+    {
+        var pattern="^"; var position=0;
+        foreach(Match match in Regex.Matches(template,@"\{(\d+)\}")) {
+            pattern+=Regex.Escape(template[position..match.Index])+"(?<p"+match.Groups[1].Value+">.*?)";
+            position=match.Index+match.Length;
+        }
+        pattern+=Regex.Escape(template[position..])+"$";
+        return new Regex(pattern,RegexOptions.Singleline|RegexOptions.CultureInvariant,TimeSpan.FromMilliseconds(100));
+    }
+
+    private static string? TranslateTemplate(string text,string language)
+    {
+        foreach(var (pattern,key) in TemplatePatterns) {
+            var match=pattern.Match(text); if(!match.Success)continue;
+            var count=Regex.Matches(key,@"\{(\d+)\}").Select(m=>int.Parse(m.Groups[1].Value,CultureInfo.InvariantCulture)).Max()+1;
+            var args=Enumerable.Range(0,count).Select(i=>(object)match.Groups["p"+i].Value).ToArray();
+            var value=StudioTranslations[key];return string.Format(CultureInfo.InvariantCulture,language=="LV" ? value.Lv : value.Ru,args);
+        }
+        return null;
+    }
+}

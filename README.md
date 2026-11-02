@@ -1,5 +1,15 @@
 # Examiq
 
+## Demo 3.2
+
+The latest Windows demo uses a new vector identity and violet/graphite theme, direct role selection, EN/LV/RU interface localization and a three-language installer. Regression fixes and verification scope are documented in [the 3.2 review](docs/RELEASE-3.2.md). The installer remains at `release/Windows-x64/Examiq-Demo-Setup-x64.exe`.
+
+## Assessment Studio 3.1 demo
+
+The Windows demo now includes a manual question editor, four question formats, random question samples, shuffled variants, independent assessment duplication and saved previews. Demo Teachers can author tests. New assessments start empty rather than copying sample questions. See [the Studio workflow and architecture](docs/ASSESSMENT-STUDIO.md) for capabilities and the explicit demo/server boundary.
+
+The current installer is in `release/Windows-x64/Examiq-Demo-Setup-x64.exe`. Rebuild it with `tools/build-windows.ps1` using .NET 10 with MAUI Windows and Inno Setup 6.
+
 Examiq is a native .NET MAUI application for Windows and Android, backed by an optional ASP.NET Core API and PostgreSQL for institutional use. There is no browser-based user interface. **Try Demo works immediately without a server or internet connection.**
 
 ## What is implemented

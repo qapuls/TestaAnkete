@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="UTF-8" ?>
+<?xml version="1.0" encoding="UTF-8" ?>
 <?xaml-comp compile="true" ?>
 <ResourceDictionary 
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
@@ -17,7 +17,7 @@
         <Setter Property="Stroke" Value="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource DarkBorder}}" />
         <Setter Property="StrokeShape">
             <Setter.Value>
-                <RoundRectangle CornerRadius="18" />
+                <RoundRectangle CornerRadius="14" />
             </Setter.Value>
         </Setter>
         <Setter Property="StrokeThickness" Value="1"/>
@@ -144,7 +144,7 @@
         <Setter Property="CornerRadius" Value="12"/>
         <Setter Property="HorizontalOptions" Value="Fill" />
         <Setter Property="Padding" Value="16,14" />
-        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#E7EDFF, Dark={StaticResource DarkElevated}}" />
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#ECEBFF, Dark={StaticResource DarkElevated}}" />
         <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource DarkText}}" />
         <Setter Property="BorderColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource DarkBorder}}" />
         <Setter Property="BorderWidth" Value="1" />
@@ -177,7 +177,7 @@
         <Setter Property="MinimumHeightRequest" Value="44"/>
         <Setter Property="CornerRadius" Value="10"/>
         <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource DarkText}}" />
-        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#E8EDFC, Dark={StaticResource DarkElevated}}" />
+        <Setter Property="BackgroundColor" Value="{AppThemeBinding Light=#ECEBFF, Dark={StaticResource DarkElevated}}" />
         <Setter Property="Padding" Value="8,7" />
     </Style>
 
@@ -191,7 +191,7 @@
 
     <Style x:Key="HeroTitle" TargetType="Label">
         <Setter Property="FontFamily" Value="OpenSansSemibold" />
-        <Setter Property="FontSize" Value="36" />
+        <Setter Property="FontSize" Value="32" />
         <Setter Property="LineHeight" Value="1.08" />
         <Setter Property="TextColor" Value="{AppThemeBinding Light={StaticResource Gray950}, Dark={StaticResource DarkText}}" />
         <Setter Property="Margin" Value="0,10,0,0" />
@@ -293,7 +293,7 @@
         <Setter Property="BackgroundColor" Value="Transparent" />
         <Setter Property="FontFamily" Value="OpenSansRegular"/>
         <Setter Property="FontSize" Value="14" />
-        <Setter Property="PlaceholderColor" Value="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray500}}" />
+        <Setter Property="PlaceholderColor" Value="{AppThemeBinding Light={StaticResource Gray600}, Dark={StaticResource DarkMuted}}" />
         <Setter Property="MinimumHeightRequest" Value="44"/>
         <Setter Property="MinimumWidthRequest" Value="44"/>
         <Setter Property="VisualStateManager.VisualStateGroups">
@@ -315,7 +315,7 @@
         <Setter Property="BackgroundColor" Value="Transparent" />
         <Setter Property="FontFamily" Value="OpenSansRegular"/>
         <Setter Property="FontSize" Value="14" />
-        <Setter Property="PlaceholderColor" Value="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray500}}" />
+        <Setter Property="PlaceholderColor" Value="{AppThemeBinding Light={StaticResource Gray600}, Dark={StaticResource DarkMuted}}" />
         <Setter Property="MinimumHeightRequest" Value="44"/>
         <Setter Property="MinimumWidthRequest" Value="44"/>
         <Setter Property="VisualStateManager.VisualStateGroups">

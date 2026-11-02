@@ -23,6 +23,9 @@
   <ItemGroup>
     <Compile Include="..\..\src\StudentTesting.Client\Services\ClientContracts.cs" Link="Services\ClientContracts.cs" />
     <Compile Include="..\..\src\StudentTesting.Client\Services\DemoWorkspace.cs" Link="Services\DemoWorkspace.cs" />
+    <Compile Include="..\..\src\StudentTesting.Client\Services\DemoWorkspace.Authoring.cs" Link="Services\DemoWorkspace.Authoring.cs" />
+    <Compile Include="..\..\src\StudentTesting.Client\Services\LocalizationCatalog.cs" Link="Services\LocalizationCatalog.cs" />
+    <Compile Include="..\..\src\StudentTesting.Client\Services\StudioLocalization.cs" Link="Services\StudioLocalization.cs" />
     <Compile Include="..\..\src\StudentTesting.Client\Services\DemoWorkspaceStore.cs" Link="Services\DemoWorkspaceStore.cs" />
   </ItemGroup>
 

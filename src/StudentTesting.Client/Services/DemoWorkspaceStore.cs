@@ -53,7 +53,8 @@ public sealed record DemoWorkspaceSnapshot(
     List<AttemptResult> Results,
     Dictionary<Guid, Guid> ResultOwners,
     HashSet<Guid> InactiveQuizzes,
-    Dictionary<Guid, QuizSummary> QuizSummaries);
+    Dictionary<Guid, QuizSummary> QuizSummaries,
+    Dictionary<Guid, AssessmentRules>? Rules = null);
 
 public sealed record DemoCredential(byte[] Salt, byte[] PasswordHash);
 

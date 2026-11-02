@@ -1,4 +1,4 @@
-﻿namespace StudentTesting.Client;
+namespace StudentTesting.Client;
 
 public partial class AppShell : Shell
 {

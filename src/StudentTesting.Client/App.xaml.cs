@@ -1,4 +1,4 @@
-﻿namespace StudentTesting.Client;
+namespace StudentTesting.Client;
 
 public partial class App : Application
 {
@@ -14,6 +14,9 @@ public partial class App : Application
 	protected override Window CreateWindow(IActivationState? activationState) =>
 		new(_services.GetRequiredService<MainPage>())
 		{
-			Title = "Examiq"
+			Title = "Examiq · Assessment Studio",
+            Width = Math.Min(1280, DeviceDisplay.Current.MainDisplayInfo.Width / DeviceDisplay.Current.MainDisplayInfo.Density - 64),
+            Height = Math.Min(900, DeviceDisplay.Current.MainDisplayInfo.Height / DeviceDisplay.Current.MainDisplayInfo.Density - 80),
+            MinimumWidth = 760, MinimumHeight = 600
 		};
 }

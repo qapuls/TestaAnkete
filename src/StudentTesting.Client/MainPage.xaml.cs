@@ -11,6 +11,7 @@ namespace StudentTesting.Client;
 
 public partial class MainPage : ContentPage
 {
+    private IAssessmentGateway Gateway => _demoMode ? new DemoAssessmentGateway(_demo) : new ServerAssessmentGateway(_api);
     private readonly ApiClient _api;
     private readonly DemoWorkspace _demo;
     private readonly EntraSignInService _entra;
@@ -35,6 +36,9 @@ public partial class MainPage : ContentPage
     private Grid? _roleCardsGrid;
     private bool _animateNextPage;
     private bool _demoSignInInProgress;
+    private bool _submissionInProgress;
+    private TaskCompletionSource<bool>? _confirmationCompletion;
+    private Grid? _dashboardActions;
     private readonly ConditionalWeakTable<Button, object> _feedbackButtons = new();
     private readonly ConditionalWeakTable<Layout, object> _localizedLayouts = new();
 
@@ -44,7 +48,7 @@ public partial class MainPage : ContentPage
         _api = api;
         _demo = demo;
         _entra = entra;
-        SidebarSignOutButton.Clicked += (_, _) => SignOut();
+        SidebarSignOutButton.Clicked += async (_, _) => { if (await LeaveEditorAsync()) SignOut(); };
         LocalizeTree(SidebarSignOutButton);
         PageContent.ChildAdded += (_, args) =>
         {
@@ -78,13 +82,13 @@ public partial class MainPage : ContentPage
         base.OnSizeAllocated(width, height);
         var showSidebar = _navigationVisible && width >= 820;
         var showMobileNavigation = _navigationVisible && width < 820;
-        AppLayout.ColumnDefinitions[0].Width = showSidebar ? new GridLength(252) : new GridLength(0);
+        AppLayout.ColumnDefinitions[0].Width = showSidebar ? new GridLength(238) : new GridLength(0);
         DesktopSidebar.IsVisible = showSidebar;
         MobileNavigationScroll.IsVisible = showMobileNavigation;
         if (width < 620)
             PageContent.Padding = new Thickness(18, 18, 18, 36);
         else
-            PageContent.Padding = new Thickness(42, 28, 42, 48);
+            PageContent.Padding = new Thickness(40, 28, 40, 48);
         if (_roleCardsGrid is not null)
             ConfigureRoleCards(width);
     }
@@ -133,79 +137,7 @@ public partial class MainPage : ContentPage
 
     private void RenderWelcome()
     {
-        _demoMode = false;
-        SetNavigationVisible(false);
-        ClearContent();
-        AddBrandHeader();
-        var welcomeControls = new HorizontalStackLayout
-        {
-            Spacing = 4,
-            HorizontalOptions = LayoutOptions.End,
-            Margin = new Thickness(0, 0, 0, 10)
-        };
-        foreach (var language in ExamiqLocalization.SupportedLanguages)
-        {
-            var languageButton = new Button
-            {
-                Text = language,
-                Padding = new Thickness(10, 5),
-                MinimumHeightRequest = 36,
-                MinimumWidthRequest = 42,
-                CornerRadius = 9,
-                Style = (Style)Application.Current!.Resources[
-                    ExamiqLocalization.CurrentLanguage == language ? "PrimaryAction" : "TextAction"]
-            };
-            languageButton.Clicked += (_, _) =>
-            {
-                ExamiqLocalization.SetLanguage(language);
-                RenderWelcome();
-            };
-            welcomeControls.Add(languageButton);
-        }
-        var currentTheme = Preferences.Default.Get("appearance-theme", "Light");
-        var themeButton = SecondaryButton(currentTheme == "Light" ? "Light" : "Dark");
-        themeButton.Padding = new Thickness(12, 5);
-        themeButton.MinimumHeightRequest = 36;
-        themeButton.Clicked += (_, _) =>
-        {
-            SetTheme(currentTheme == "Light" ? "Dark" : "Light");
-            RenderWelcome();
-        };
-        welcomeControls.Add(themeButton);
-        PageContent.Add(welcomeControls);
-        AddHero("Exams, made clearer.", "A focused assessment app for students and educators. Start with a complete offline demo or connect to your institution.");
-
-        var highlights = new Grid { ColumnSpacing = 10, Margin = new Thickness(0, 2, 0, 4) };
-        highlights.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
-        highlights.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
-        highlights.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
-        highlights.Add(WelcomeHighlight("01", "Timed tests"), 0);
-        highlights.Add(WelcomeHighlight("02", "Instant results"), 1);
-        highlights.Add(WelcomeHighlight("03", "Private demo"), 2);
-        PageContent.Add(highlights);
-
-        var card = CreateCard();
-        card.Add(new Label { Text = "Choose how to continue", Style = (Style)Application.Current!.Resources["SectionTitle"] });
-        var demo = PrimaryButton("Try Demo");
-        demo.Clicked += (_, _) => RenderDemoLogin();
-        card.Add(demo);
-        card.Add(new Label
-        {
-            Text = "No server or internet required. Demo accounts, tests and results stay on this device.",
-            Style = (Style)Application.Current.Resources["MutedText"]
-        });
-        var institution = SecondaryButton("Connect to Institution");
-        institution.Clicked += (_, _) =>
-        {
-            if (_api.HasBaseAddress)
-                RenderLogin();
-            else
-                RenderConnectionSettings();
-        };
-        card.Add(institution);
-        PageContent.Add(card);
-        AddStatus();
-        AddFootnote("Demo data stays on this device and does not sync to your institution or other devices.");
+        RenderDemoRolePicker();
     }
 
     private static View WelcomeHighlight(string number, string title)
@@ -404,7 +336,7 @@ public partial class MainPage : ContentPage
         _api.SetAccessToken(null);
         ClearContent();
         AddBrandHeader("OFFLINE DEMO");
-        AddHero("Choose a demo account.", "Select a role to open its workspace. No email or password is needed.");
+        AddHero("Everything you need to assess.", "Choose your workspace. Your work stays on this device.");
         AddNotice("Demo activity is saved locally on this device and is not shared or synchronized.");
 
         _roleCardsGrid = new Grid { ColumnSpacing = 14, RowSpacing = 14 };
@@ -412,7 +344,7 @@ public partial class MainPage : ContentPage
         var roles = new (string Role, string Title, string Detail, string Icon, string Accent)[]
         {
             (Roles.Student, "Student", "Take assigned tests, track scores and review answers.", "ST", "#2B67D1"),
-            (Roles.Teacher, "Teacher / Observer", "Review student outcomes and export results.", "TE", "#138577"),
+            (Roles.Teacher, "Teacher / Observer", "Build assessments and review results in the local demo.", "TE", "#138577"),
             (Roles.TestAdministrator, "Test Administrator", "Create tests, import Excel and issue QR invites.", "TA", "#A76512"),
             (Roles.SystemAdministrator, "System Administrator", "Explore all demo administration features.", "SA", "#7655B5")
         };
@@ -420,7 +352,7 @@ public partial class MainPage : ContentPage
         {
             var item = roles[index];
             var roleCard = CreateCard();
-            var intro = new HorizontalStackLayout { Spacing = 12 };
+            var intro = new Grid { ColumnDefinitions = { new(GridLength.Auto), new(GridLength.Star) }, ColumnSpacing = 12 };
             intro.Add(new Border
             {
                 WidthRequest = 46,
@@ -440,7 +372,7 @@ public partial class MainPage : ContentPage
             var copy = new VerticalStackLayout { Spacing = 5, VerticalOptions = LayoutOptions.Center };
             copy.Add(new Label { Text = item.Title, Style = (Style)Application.Current!.Resources["SectionTitle"] });
             copy.Add(new Label { Text = item.Detail, Style = (Style)Application.Current.Resources["MutedText"] });
-            intro.Add(copy);
+            intro.Add(copy,1);
             roleCard.Add(intro);
             var enter = PrimaryButton($"Continue as {item.Title}");
             Func<Task> enterRole = () => EnterDemoUserAsync(_demo.GetDemoUserForRole(item.Role));
@@ -459,7 +391,16 @@ public partial class MainPage : ContentPage
         var createStudent = SecondaryButton("Create a local demo student");
         createStudent.Clicked += (_, _) => RenderDemoStudentRegistration();
         PageContent.Add(createStudent);
-        AddActionLink("Back to Welcome", RenderWelcome);
+        var preferences = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap, AlignItems = Microsoft.Maui.Layouts.FlexAlignItems.Center };
+        foreach(var language in ExamiqLocalization.SupportedLanguages) {
+            var option = SecondaryButton(ExamiqLocalization.LanguageLabel(language)); option.StyleId="user-content"; option.Text=ExamiqLocalization.LanguageLabel(language); option.Margin = new Thickness(0,0,8,8);
+            if(ExamiqLocalization.CurrentLanguage==language) { option.BackgroundColor=Color.FromArgb("#635BFF"); option.TextColor=Colors.White; }
+            option.Clicked += (_,_) => { ExamiqLocalization.SetLanguage(language); RenderWelcome(); }; preferences.Add(option);
+        }
+        var theme = SecondaryButton(Application.Current!.RequestedTheme==AppTheme.Dark ? "Light theme" : "Dark theme");
+        theme.Clicked += (_,_) => { SetTheme(Application.Current!.RequestedTheme==AppTheme.Dark ? "Light" : "Dark"); RenderWelcome(); }; preferences.Add(theme);
+        PageContent.Add(preferences);
+        AddActionLink("Institution connection", RenderConnectionSettings);
     }
 
     private void ConfigureRoleCards(double width)
@@ -613,20 +554,16 @@ public partial class MainPage : ContentPage
             AddNotice($"Signed in as {_demoUser?.Name ?? "Demo Student"} · Local sample data · Not synchronized.");
 
         var studentId = (_demoUser ?? _demo.GetDemoUserForRole(Roles.Student)).Id;
-        var quizzes = _demoMode
-            ? _demo.GetAvailableQuizzes(studentId)
-            : await _api.GetQuizzesAsync();
-        var results = _demoMode
-            ? _demo.GetResults(studentId).Select(result => new AttemptSummary(
-                result.AttemptId, result.QuizId, result.QuizTitle, result.StartedAtUtc,
-                result.SubmittedAtUtc, result.Score, result.QuestionCount)).ToArray()
-            : await _api.GetMyResultsAsync();
+        var quizzes = await Gateway.GetQuizzesAsync(studentId, false);
+        var results = await Gateway.GetStudentResultsAsync(studentId);
 
         if (_activeSection == "Overview")
         {
             AddStats(quizzes.Count, results.Count, null);
-            AddQuickLinkCard("Tests", "Find an assigned test or enter a QR invitation.", "Open tests");
-            AddQuickLinkCard("Results", "Review scores and see which answers need another look.", "View results");
+            AddDashboardIntro();
+            AddSectionCaption("READY WHEN YOU ARE");
+            foreach (var quiz in quizzes.Take(3)) AddStudentQuizCard(quiz);
+            AddQuickLinkCard("Results", "Your completed assessments and answer reviews, in one place.", "Review my progress");
             return;
         }
 
@@ -681,7 +618,7 @@ public partial class MainPage : ContentPage
         foreach (var result in results.OrderByDescending(item => item.SubmittedAtUtc))
         {
             var resultCard = CreateCard();
-            resultCard.Add(new Label { Text = result.QuizTitle, Style = (Style)Application.Current!.Resources["SectionTitle"] });
+            resultCard.Add(new Label { StyleId="user-content", Text=result.QuizTitle, Style = (Style)Application.Current!.Resources["SectionTitle"] });
             resultCard.Add(new Label
             {
                 Text = $"{result.Score} / {result.QuestionCount} correct  ·  {result.SubmittedAtUtc.LocalDateTime:g}",
@@ -697,25 +634,41 @@ public partial class MainPage : ContentPage
 
     private void AddQuickLinkCard(string section, string description, string actionLabel)
     {
+        if (_dashboardActions is null)
+        {
+            _dashboardActions = new Grid { ColumnSpacing = 16, RowSpacing = 16 };
+            _dashboardActions.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+            if (Width >= 1000) _dashboardActions.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+            PageContent.Add(_dashboardActions);
+        }
         var card = CreateCard();
         card.Add(new Label { Text = T(section), Style = (Style)Application.Current!.Resources["SectionTitle"] });
         card.Add(new Label { Text = description, Style = (Style)Application.Current.Resources["MutedText"] });
         var open = SecondaryButton(actionLabel);
         open.Clicked += async (_, _) => await NavigateToSectionAsync(section);
         card.Add(open);
-        PageContent.Add(card);
+        var index = _dashboardActions.Children.Count;
+        var columnCount = _dashboardActions.ColumnDefinitions.Count;
+        if (index % columnCount == 0) _dashboardActions.RowDefinitions.Add(new RowDefinition(GridLength.Auto));
+        _dashboardActions.Add(card, index % columnCount, index / columnCount);
     }
 
     private void AddStudentQuizCard(QuizSummary quiz)
     {
         var card = CreateCard();
-        card.Add(new Label { Text = quiz.Title, Style = (Style)Application.Current!.Resources["SectionTitle"] });
+        card.Add(new Label { StyleId="user-content", Text=quiz.Title, Style = (Style)Application.Current!.Resources["SectionTitle"] });
         card.Add(new Label { Text = $"{quiz.QuestionCount} questions  ·  {quiz.DurationMinutes} min  ·  Up to {quiz.MaxAttempts} attempt(s)", Style = (Style)Application.Current.Resources["MutedText"] });
         if (quiz.RequiresInvitation)
             card.Add(new Label { Text = "INVITATION VERIFIED", Style = (Style)Application.Current.Resources["Eyebrow"] });
         var start = PrimaryButton("Start test");
-        start.Clicked += async (_, _) =>
-            await RunButtonOperationAsync(start, "Loading…", () => StartAttemptAsync(quiz.Id));
+        start.IsEnabled = !_demoMode || _demo.CanStart(quiz.Id, (_demoUser ?? _demo.GetDemoUserForRole(Roles.Student)).Id);
+        if (!start.IsEnabled) start.Text = quiz.QuestionCount == 0 ? "Questions not ready" : "Attempt limit reached";
+        start.Clicked += async (_, _) => {
+            var instructions = _demoMode ? _demo.GetRules(quiz.Id).Instructions : "Read each question carefully.";
+            var count = _demoMode && _demo.GetRules(quiz.Id).QuestionLimit > 0 ? _demo.GetRules(quiz.Id).QuestionLimit : quiz.QuestionCount;
+            if (await ShowConfirmDialogAsync("Ready to begin?", $"{quiz.Title} · {quiz.DurationMinutes} minutes · {count} questions.\n\n{instructions}\n\nThe timer starts immediately. You can revisit answers before submitting.", "Begin assessment"))
+                await RunButtonOperationAsync(start, "Loading…", () => StartAttemptAsync(quiz.Id));
+        };
         card.Add(start);
         PageContent.Add(card);
     }
@@ -835,11 +788,11 @@ public partial class MainPage : ContentPage
         _timer.Start();
     }
 
-    private void ShowQuestion()
+    private void ShowQuestion(bool keepScroll = false)
     {
         if (_attempt is null)
             return;
-        ClearContent();
+        ClearContent(!keepScroll);
         AddBrandHeader(_demoMode ? "DEMO · TEST IN PROGRESS" : "TEST IN PROGRESS");
         AddHero(_attempt.QuizTitle, "Your answers are saved as you go. Once submitted, they cannot be changed.");
         var remaining = _attempt.EndsAtUtc - DateTimeOffset.UtcNow;
@@ -849,14 +802,36 @@ public partial class MainPage : ContentPage
             Style = (Style)Application.Current!.Resources["Eyebrow"]
         };
         PageContent.Add(_timerLabel);
+        var progress = new ProgressBar { Progress = (double)_answers.Count(pair => !string.IsNullOrWhiteSpace(pair.Value)) / _attempt.Questions.Count, ProgressColor = Color.FromArgb("#635BFF"), HeightRequest = 6 };
+        PageContent.Add(progress);
+        var questionMap = new FlexLayout { Wrap = Microsoft.Maui.Layouts.FlexWrap.Wrap, Direction = Microsoft.Maui.Layouts.FlexDirection.Row };
+        for (var index = 0; index < _attempt.Questions.Count; index++) {
+            var target = index;
+            var jump = SecondaryButton((index + 1).ToString());
+            jump.WidthRequest = 44; jump.Padding = 0; jump.Margin = 3;
+            if (index == _questionIndex) { jump.BackgroundColor = Color.FromArgb("#252044"); jump.TextColor = Colors.White; }
+            else if (!string.IsNullOrWhiteSpace(_answers.GetValueOrDefault(_attempt.Questions[index].Id))) jump.BackgroundColor = Color.FromArgb("#FFCA80");
+            jump.Clicked += (_,_) => { _questionIndex = target; ShowQuestion(); }; questionMap.Add(jump);
+        }
+        PageContent.Add(questionMap);
         var question = _attempt.Questions[_questionIndex];
         var card = CreateCard();
         card.Add(new Label { Text = $"QUESTION  {_questionIndex + 1}  /  {_attempt.Questions.Count}", Style = (Style)Application.Current.Resources["Eyebrow"] });
-        card.Add(new Label { Text = question.Text, Style = (Style)Application.Current.Resources["QuestionTitle"] });
-        AddAnswerButton(card, question, "A", question.OptionA);
-        AddAnswerButton(card, question, "B", question.OptionB);
-        AddAnswerButton(card, question, "C", question.OptionC);
-        AddAnswerButton(card, question, "D", question.OptionD);
+        card.Add(new Label { StyleId = "user-content", Text = question.Text, Style = (Style)Application.Current.Resources["QuestionTitle"] });
+        if (question.Kind == "ShortAnswer") {
+            card.Add(new Label { Text = "Type a short answer", Style = (Style)Application.Current.Resources["MutedText"] });
+            var response = new Entry { Text = _answers.GetValueOrDefault(question.Id), Placeholder = "Your answer", MaxLength = 500 };
+            response.TextChanged += async (_,_) => { _answers[question.Id] = response.Text; progress.Progress = (double)_answers.Count(pair => !string.IsNullOrWhiteSpace(pair.Value)) / _attempt.Questions.Count; await SaveAnswerDraftAsync(); };
+            card.Add(response);
+        } else {
+            card.Add(new Label { Text = question.Kind == "MultipleChoice" ? "Select all correct answers" : "Select one answer", Style = (Style)Application.Current.Resources["MutedText"] });
+            AddAnswerButton(card, question, "A", question.OptionA);
+            AddAnswerButton(card, question, "B", question.OptionB);
+            if (question.Kind != "TrueFalse") {
+                AddAnswerButton(card, question, "C", question.OptionC);
+                AddAnswerButton(card, question, "D", question.OptionD);
+            }
+        }
         PageContent.Add(card);
 
         var navigation = new HorizontalStackLayout { Spacing = 10 };
@@ -885,16 +860,21 @@ public partial class MainPage : ContentPage
 
     private void AddAnswerButton(CardLayout card, AttemptQuestion question, string option, string text)
     {
-        var selected = _answers.GetValueOrDefault(question.Id) == option;
+        if (question.Kind == "TrueFalse") text = T(text);
+        var selected = (_answers.GetValueOrDefault(question.Id) ?? "").Split(',').Contains(option);
         var button = new Button
         {
-            Text = $"{option}    {text}",
+            StyleId = "user-content", Text = $"{option}    {text}",
             Style = (Style)Application.Current!.Resources[selected ? "SelectedAnswer" : "AnswerAction"]
         };
         button.Clicked += async (_, _) =>
         {
-            _answers[question.Id] = option;
-            ShowQuestion();
+            if (question.Kind == "MultipleChoice") {
+                var set = (_answers.GetValueOrDefault(question.Id) ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).ToHashSet();
+                if (!set.Add(option)) set.Remove(option);
+                _answers[question.Id] = set.Count == 0 ? null : string.Join(",",set.Order());
+            } else _answers[question.Id] = option;
+            ShowQuestion(true);
             if (_demoMode && _attempt is not null)
             {
                 _demo.SaveAnswerDraft(_attempt.AttemptId, _answers);
@@ -932,10 +912,13 @@ public partial class MainPage : ContentPage
 
     private async Task SubmitAttemptAsync(bool timedOut)
     {
-        if (_attempt is null)
+        if (_attempt is null || _submissionInProgress) return;
+        var unanswered = _attempt.Questions.Count - _answers.Count(pair => !string.IsNullOrWhiteSpace(pair.Value));
+        if (!timedOut && !await ShowConfirmDialogAsync("Submit this test?", $"{unanswered} question(s) unanswered. After submission, your answers cannot be changed.", "Submit test"))
             return;
-        if (!timedOut && !await ShowConfirmDialogAsync("Submit this test?", "After submission, your answers cannot be changed.", "Submit test"))
-            return;
+        if (_submissionInProgress || _attempt is null) return;
+        _submissionInProgress = true;
+        if (timedOut) CloseModal();
         _saveDebounce?.Cancel();
         _timer?.Stop();
         try
@@ -952,9 +935,9 @@ public partial class MainPage : ContentPage
         catch (Exception exception)
         {
             SetStatus(exception.Message, Colors.IndianRed);
-            if (DateTimeOffset.UtcNow < _attempt.EndsAtUtc)
-                _timer?.Start();
+            if (_attempt is not null && DateTimeOffset.UtcNow < _attempt.EndsAtUtc) _timer?.Start();
         }
+        finally { _submissionInProgress = false; }
     }
 
     private async Task ShowResultAsync(Guid attemptId)
@@ -965,34 +948,22 @@ public partial class MainPage : ContentPage
                 ? _demo.GetResult(attemptId) ?? throw new InvalidOperationException("Demo result not found.")
                 : await _api.GetResultAsync(attemptId);
             _timer?.Stop();
-            SetNavigationVisible(_role is not null);
+            _attempt = null;
             if (_role == Roles.Student)
                 _activeSection = "Results";
+            SetNavigationVisible(_role is not null);
             ClearContent();
             AddBrandHeader(_demoMode ? "DEMO · RESULT" : "TEST RESULT");
-            AddHero("Test complete.", $"You answered correctly to {_currentResult.Score} out of {_currentResult.QuestionCount} questions.");
+            AddHero(_role == Roles.Student ? "Test complete." : "Attempt details", _role == Roles.Student
+                ? $"You answered {_currentResult.Score} out of {_currentResult.QuestionCount} questions correctly."
+                : $"{_currentResult.StudentName} · {_currentResult.Score} out of {_currentResult.QuestionCount} questions correct.");
             var scoreCard = CreateCard();
-            scoreCard.Add(new Label { Text = $"{_currentResult.Score} / {_currentResult.QuestionCount}", FontSize = 34, FontAttributes = FontAttributes.Bold, TextColor = (Color)Application.Current!.Resources["Primary"] });
+            scoreCard.Add(new Label { Text = $"{_currentResult.Score} / {_currentResult.QuestionCount}", FontSize = 30, FontAttributes = FontAttributes.Bold, TextColor = Application.Current!.RequestedTheme == AppTheme.Dark ? Color.FromArgb("#EFF3F9") : Color.FromArgb("#292B3D") });
             scoreCard.Add(new Label { Text = $"{_currentResult.QuizTitle}  ·  {_currentResult.SubmittedAtUtc.LocalDateTime:g}", Style = (Style)Application.Current.Resources["MutedText"] });
             PageContent.Add(scoreCard);
             AddSectionCaption("ANSWER REVIEW");
-            foreach (var item in _currentResult.Review)
-            {
-                var darkTheme = Application.Current!.RequestedTheme == AppTheme.Dark;
-                var card = CreateCard(item.IsCorrect
-                    ? (darkTheme ? "#203A31" : "#E9F5EF")
-                    : (darkTheme ? "#3A2429" : "#FFF0EF"));
-                card.Add(new Label { Text = item.Question, Style = (Style)Application.Current.Resources["SectionTitle"] });
-                card.Add(new Label { Text = $"Your answer  ·  {item.SelectedAnswer ?? "Not answered"}", Style = (Style)Application.Current.Resources["MutedText"] });
-                if (!item.IsCorrect)
-                    card.Add(new Label
-                    {
-                        Text = $"Correct answer  ·  {item.CorrectAnswer}",
-                        TextColor = Color.FromArgb(darkTheme ? "#F2AAA5" : "#A53E36")
-                    });
-                PageContent.Add(card);
-            }
-            AddActionLink("Back to my results", async () => await NavigateToSectionAsync("Results"));
+            RenderAnswerReview(_currentResult);
+            AddActionLink("Back to results", async () => await NavigateToSectionAsync("Results"));
         }
         catch (Exception exception)
         {
@@ -1012,6 +983,7 @@ public partial class MainPage : ContentPage
             "Results" => ("Student results.", "Filter submissions, review outcomes and export records."),
             "Users" => ("Demo users.", "Explore role-based accounts in this local workspace."),
             "Analytics" => ("Performance insights.", "Review test activity and student outcomes."),
+            _ when isTeacher && CanAuthor => ("Assessment overview", "Create, assign and review assessments in one workspace."),
             _ when isTeacher => ("Results overview.", "Review student performance and export records."),
             _ => ("Your workspace.", "Manage assessments and review student progress.")
         };
@@ -1020,53 +992,42 @@ public partial class MainPage : ContentPage
             AddNotice("Local demo workspace · Changes are saved on this device and are not synchronized.");
         AddStatus();
 
-        var quizzes = _demoMode
-            ? _demo.AllQuizzes
-            : _role is Roles.SystemAdministrator or Roles.TestAdministrator
-                ? await _api.GetManageQuizzesAsync()
-                : Array.Empty<QuizSummary>();
-        var results = _demoMode
-            ? _demo.Results.Select(result => new StaffResult(
-                result.AttemptId,
-                result.QuizId,
-                result.StudentName,
-                _demo.Users.FirstOrDefault(user => user.Name == result.StudentName)?.Email ?? "unknown@demo.invalid",
-                null,
-                result.StartedAtUtc, result.SubmittedAtUtc, result.Score, result.QuestionCount)).ToArray()
-            : await _api.GetStaffResultsAsync();
+        var quizzes = _demoMode || _role is Roles.SystemAdministrator or Roles.TestAdministrator
+            ? await Gateway.GetQuizzesAsync(Guid.Empty, true) : Array.Empty<QuizSummary>();
+        var results = await Gateway.GetStaffResultsAsync();
 
         if (_activeSection == "Overview")
         {
             AddStats(quizzes.Count, results.Count, _demoMode && _role == Roles.SystemAdministrator ? _demo.Users.Count : null);
-            if (_role is Roles.SystemAdministrator or Roles.TestAdministrator)
+            AddDashboardIntro();
+            if (CanAuthor)
                 AddQuickLinkCard("Tests", "Create tests, import questions and manage QR invitations.", "Manage tests");
             AddQuickLinkCard("Results", "Filter submissions and export student results.", "Review results");
             if (_role == Roles.SystemAdministrator)
                 AddQuickLinkCard("Users", "Manage demo accounts and inspect each role.", "Manage users");
+            AddSectionCaption("RECENT SUBMISSIONS");
+            foreach (var result in results.Take(4)) AddSubmissionRow(result);
             return;
         }
 
-        if (_activeSection == "Tests" && _role is (Roles.SystemAdministrator or Roles.TestAdministrator))
+        if (_activeSection == "Tests" && CanAuthor)
         {
-            AddStats(quizzes.Count, results.Count, null);
-            RenderCreateQuizForm();
-            AddSectionCaption("MANAGE TESTS");
-            if (quizzes.Count == 0)
-                AddFootnote("No tests yet. Create one above.");
-            foreach (var quiz in quizzes)
-                RenderQuizManagementCard(quiz);
+            RenderAssessmentLibrary(quizzes);
             return;
         }
 
         if (_activeSection == "Users" && _role == Roles.SystemAdministrator)
         {
             AddStats(quizzes.Count, results.Count, _demoMode ? _demo.Users.Count : null);
-            RenderCreateUserForm();
+            var addUser = PrimaryButton("+ Add user");
+            addUser.HorizontalOptions = LayoutOptions.Start;
+            addUser.Clicked += (_,_) => { ClearContent(); AddHero("Add a workspace member", "Create an individual account and assign the appropriate access."); AddStatus(); RenderCreateUserForm(); AddActionLink("Back", async () => await NavigateToSectionAsync("Users")); };
+            PageContent.Add(addUser);
             if (_demoMode)
             {
                 AddSectionCaption("DEMO USER DIRECTORY");
                 foreach (var user in _demo.Users.OrderBy(user => user.Role).ThenBy(user => user.Name))
-                    PageContent.Add(new Label { Text = $"{user.Name}  ·  {user.Email}  ·  {RoleLabel(user.Role)}", Style = (Style)Application.Current!.Resources["MutedText"] });
+                    AddDirectoryRow(user);
             }
             else
                 AddFootnote("The production user directory is managed by your institution administrator.");
@@ -1081,6 +1042,13 @@ public partial class MainPage : ContentPage
                 ? 0
                 : (int)Math.Round(submitted.Average(result => result.Score!.Value * 100d / result.QuestionCount));
             PageContent.Add(StatCard("AVERAGE SCORE", $"{average}%"));
+            foreach (var group in submitted.GroupBy(r => r.QuizId)) {
+                var percent = group.Average(r => r.Score!.Value * 100d / r.QuestionCount);
+                var card = CreateCard();
+                card.Add(new Label { Text = quizzes.FirstOrDefault(q => q.Id == group.Key)?.Title ?? "Assessment", Style = (Style)Application.Current!.Resources["SectionTitle"] });
+                card.Add(new Label { Text = $"{group.Count()} submissions · {percent:F0}% average", Style = (Style)Application.Current.Resources["MutedText"] });
+                card.Add(new ProgressBar { Progress = percent / 100, ProgressColor = Color.FromArgb("#635BFF") }); PageContent.Add(card);
+            }
             PageContent.Add(new Label
             {
                 Text = submitted.Length == 0
@@ -1097,6 +1065,7 @@ public partial class MainPage : ContentPage
 
     private async Task NavigateToSectionAsync(string section)
     {
+        if (!await LeaveEditorAsync()) return;
         _activeSection = section;
         if (section == "Settings")
         {
@@ -1129,6 +1098,7 @@ public partial class MainPage : ContentPage
         Roles.Teacher =>
         [
             ("Overview", "⌂"),
+            .. (_demoMode ? new (string Key, string Icon)[] { ("Tests", "▤") } : []),
             ("Results", "◎"),
             ("Analytics", "◫"),
             ("Profile", "♙"),
@@ -1166,6 +1136,12 @@ public partial class MainPage : ContentPage
             Style = (Style)Application.Current!.Resources[
                 _activeSection == section.Key ? "SelectedNavigationAction" : "TextAction"]
         };
+        if (!compact) {
+            var dark = Application.Current!.RequestedTheme == AppTheme.Dark;
+            button.TextColor = Color.FromArgb(dark ? "#EFF3F9" : "#292B3D");
+            button.BackgroundColor = Color.FromArgb(_activeSection == section.Key ? (dark ? "#39345F" : "#ECEBFF") : (dark ? "#202130" : "#FFFFFF"));
+            button.HorizontalOptions = LayoutOptions.Fill;
+        }
         button.Clicked += async (_, _) => await NavigateToSectionAsync(section.Key);
         return button;
     }
@@ -1215,7 +1191,9 @@ public partial class MainPage : ContentPage
     {
         var layout = new VerticalStackLayout { Spacing = 4 };
         layout.Add(new Label { Text = label, Style = (Style)Application.Current!.Resources["Eyebrow"] });
-        layout.Add(new Label { Text = value, FontSize = 24, FontAttributes = FontAttributes.Bold, TextColor = (Color)Application.Current.Resources["Primary"] });
+        var number = new Label { Text = value, FontSize = 28, FontAttributes = FontAttributes.Bold };
+        number.SetAppThemeColor(Label.TextColorProperty, Color.FromArgb("#292B3D"), Color.FromArgb("#EFF3F9"));
+        layout.Add(number);
         return CreateCard(layout);
     }
 
@@ -1227,6 +1205,10 @@ public partial class MainPage : ContentPage
         var duration = new Entry { Placeholder = "Duration in minutes", Keyboard = Keyboard.Numeric, Text = "30" };
         var maxAttempts = new Entry { Placeholder = "Maximum attempts", Keyboard = Keyboard.Numeric, Text = "1" };
         var requiresInvite = new Switch { IsToggled = true, HorizontalOptions = LayoutOptions.End };
+        title.TextChanged += (_,_) => _authorDirty=true;
+        duration.TextChanged += (_,_) => _authorDirty=true;
+        maxAttempts.TextChanged += (_,_) => _authorDirty=true;
+        requiresInvite.Toggled += (_,_) => _authorDirty=true;
         card.Add(Field("Title", title));
         card.Add(Field("Time limit", duration));
         card.Add(Field("Attempts per student", maxAttempts));
@@ -1246,12 +1228,16 @@ public partial class MainPage : ContentPage
             create.Text = T("Saving…");
             try
             {
-                if (_demoMode)
-                    _demo.CreateQuiz(title.Text, durationMinutes, allowedAttempts, requiresInvite.IsToggled);
-                else
+                if (_demoMode) {
+                    var created = _demo.CreateQuiz(title.Text, durationMinutes, allowedAttempts, requiresInvite.IsToggled);
+                    _authorDirty = false;
+                    OpenAssessmentStudio(created.Id);
+                } else {
                     await _api.CreateQuizAsync(title.Text, durationMinutes, allowedAttempts, requiresInvite.IsToggled);
-                await LoadStaffHomeAsync();
-                SetStatus("Test created. Import an Excel question sheet to add its questions.", Color.FromArgb("#15734B"));
+                    _authorDirty = false;
+                    await LoadStaffHomeAsync();
+                }
+                SetStatus("Assessment created. Add your first question or import Excel.", Color.FromArgb("#15734B"));
             }
             catch (Exception exception)
             {
@@ -1267,10 +1253,10 @@ public partial class MainPage : ContentPage
         PageContent.Add(card);
     }
 
-    private void RenderQuizManagementCard(QuizSummary quiz)
+    private void RenderQuizEditor(QuizSummary quiz)
     {
         var card = CreateCard();
-        card.Add(new Label { Text = quiz.Title, Style = (Style)Application.Current!.Resources["SectionTitle"] });
+        card.Add(new Label { StyleId="user-content", Text=quiz.Title, Style = (Style)Application.Current!.Resources["SectionTitle"] });
         card.Add(new Label { Text = $"{quiz.QuestionCount} questions", Style = (Style)Application.Current.Resources["MutedText"] });
         var title = new Entry { Text = quiz.Title, Placeholder = "Test title" };
         var duration = new Entry { Text = quiz.DurationMinutes.ToString(), Placeholder = "Minutes", Keyboard = Keyboard.Numeric };
@@ -1368,7 +1354,12 @@ public partial class MainPage : ContentPage
             _latestInvite = _demoMode
                 ? _demo.CreateInvite(quizId, validFor)
                 : await _api.CreateInviteAsync(quizId, validFor);
-            await LoadStaffHomeAsync();
+            ClearContent();
+            AddBrandHeader("TEST LIBRARY / INVITATION");
+            AddHero("Ready to share", "This invitation can be redeemed by one signed-in student before it expires.");
+            AddStatus();
+            RenderInviteCard(_latestInvite);
+            AddActionLink("Back to test library", async () => await NavigateToSectionAsync("Tests"));
             SetStatus("One-time QR invitation created.", Color.FromArgb("#15734B"));
         }
         catch (Exception exception)
@@ -1400,62 +1391,6 @@ public partial class MainPage : ContentPage
         };
         card.Add(copy);
         PageContent.Add(card);
-    }
-
-    private void RenderResultsFilter(IReadOnlyList<StaffResult> results)
-    {
-        var search = new Entry { Placeholder = _demoMode ? "Filter by student, email or test" : "Filter by student or email", ClearButtonVisibility = ClearButtonVisibility.WhileEditing };
-        PageContent.Add(search);
-        var list = new VerticalStackLayout { Spacing = 10 };
-        PageContent.Add(list);
-        void Refresh()
-        {
-            list.Clear();
-            var filter = search.Text?.Trim() ?? string.Empty;
-            var quizzes = _demoMode ? _demo.AllQuizzes : Array.Empty<QuizSummary>();
-            var filtered = results.Where(result =>
-            {
-                var quizTitle = quizzes.FirstOrDefault(quiz => quiz.Id == result.QuizId)?.Title ?? string.Empty;
-                return filter.Length == 0 ||
-                    result.StudentName.Contains(filter, StringComparison.OrdinalIgnoreCase) ||
-                    result.Email.Contains(filter, StringComparison.OrdinalIgnoreCase) ||
-                    quizTitle.Contains(filter, StringComparison.OrdinalIgnoreCase);
-            }).OrderByDescending(result => result.SubmittedAtUtc).ToArray();
-            if (filtered.Length == 0)
-            {
-                list.Add(new Label { Text = "No matching submissions.", Style = (Style)Application.Current!.Resources["MutedText"] });
-                return;
-            }
-            foreach (var result in filtered)
-            {
-                var card = CreateCard();
-                card.Add(new Label { Text = result.StudentName, Style = (Style)Application.Current!.Resources["SectionTitle"] });
-                card.Add(new Label
-                {
-                    Text = $"{result.Email}  ·  {result.Score?.ToString() ?? "—"} / {result.QuestionCount}  ·  {result.SubmittedAtUtc?.LocalDateTime.ToString("g") ?? "In progress"}",
-                    Style = (Style)Application.Current.Resources["MutedText"]
-                });
-                list.Add(card);
-            }
-        }
-        search.TextChanged += (_, _) => Refresh();
-        Refresh();
-        if (_demoMode)
-        {
-            var csv = SecondaryButton("Export CSV");
-            csv.Clicked += async (_, _) =>
-                await RunButtonOperationAsync(csv, "Working…", () => ExportDemoResultsAsync(false, results));
-            PageContent.Add(csv);
-            var excel = SecondaryButton("Export Excel");
-            excel.Clicked += async (_, _) =>
-                await RunButtonOperationAsync(excel, "Working…", () => ExportDemoResultsAsync(true, results));
-            PageContent.Add(excel);
-        }
-        else
-        {
-            AddExportButton("Export CSV", _api.ExportResultsCsvAsync);
-            AddExportButton("Export Excel", _api.ExportResultsXlsxAsync);
-        }
     }
 
     private async Task ExportDemoResultsAsync(bool excel, IReadOnlyList<StaffResult> results)
@@ -1590,7 +1525,7 @@ public partial class MainPage : ContentPage
             }
             else
                 await _api.ImportQuizAsync(quizId, file);
-            await LoadStaffHomeAsync();
+            if (_demoMode) OpenAssessmentStudio(quizId); else await LoadStaffHomeAsync();
             SetStatus("Questions imported successfully.", Color.FromArgb("#15734B"));
         }
         catch (Exception exception)
@@ -1618,97 +1553,6 @@ public partial class MainPage : ContentPage
         PageContent.Add(button);
     }
 
-    private void AddBrandHeader(string? context = null)
-    {
-        var header = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) }, Margin = new Thickness(0, 0, 0, 12) };
-        var brand = new HorizontalStackLayout { Spacing = 10, VerticalOptions = LayoutOptions.Center };
-        brand.Add(new Border
-        {
-            WidthRequest = 38,
-            HeightRequest = 38,
-            StrokeThickness = 0,
-            BackgroundColor = (Color)Application.Current!.Resources["Primary"],
-            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 12 },
-            Content = new Label { Text = "e", TextColor = Colors.White, FontSize = 25, FontAttributes = FontAttributes.Bold, HorizontalTextAlignment = TextAlignment.Center, VerticalTextAlignment = TextAlignment.Center }
-        });
-        brand.Add(new Label { Text = "EXAMIQ", Style = (Style)Application.Current.Resources["BrandTitle"], VerticalTextAlignment = TextAlignment.Center });
-        header.Add(brand, 0);
-        if (!string.IsNullOrWhiteSpace(context))
-        {
-            var badge = new Label { Text = context, Style = (Style)Application.Current.Resources["Eyebrow"], VerticalTextAlignment = TextAlignment.Center };
-            header.Add(badge, 1);
-        }
-        PageContent.Add(header);
-    }
-
-    private void AddHero(string title, string subtitle)
-    {
-        PageContent.Add(new Label { Text = title, Style = (Style)Application.Current!.Resources["HeroTitle"] });
-        PageContent.Add(new Label { Text = subtitle, Style = (Style)Application.Current.Resources["HeroSubtitle"] });
-    }
-
-    private void AddSectionCaption(string title) =>
-        PageContent.Add(new Label { Text = title, Style = (Style)Application.Current!.Resources["Eyebrow"], Margin = new Thickness(0, 12, 0, 0) });
-
-    private void AddFootnote(string text) =>
-        PageContent.Add(new Label { Text = text, Style = (Style)Application.Current!.Resources["MutedText"] });
-
-    private void AddNotice(string text)
-    {
-        if (!Preferences.Default.Get("show-optional-notices", true))
-            return;
-        PageContent.Add(new Border
-        {
-            BackgroundColor = Application.Current!.RequestedTheme == AppTheme.Dark
-                ? Color.FromArgb("#332F24")
-                : Color.FromArgb("#FFF5E7"),
-            Stroke = Application.Current.RequestedTheme == AppTheme.Dark
-                ? Color.FromArgb("#685431")
-                : Color.FromArgb("#F5DFC1"),
-            StrokeThickness = 1,
-            Padding = new Thickness(14, 12),
-            StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 14 },
-            Content = new Label
-            {
-                Text = text,
-                TextColor = Application.Current.RequestedTheme == AppTheme.Dark
-                    ? Color.FromArgb("#F1D89A")
-                    : Color.FromArgb("#78531D"),
-                FontSize = 13
-            }
-        });
-    }
-
-    private static CardLayout CreateCard() => new();
-
-    private static CardLayout CreateCard(string backgroundColor) => new(Color.FromArgb(backgroundColor));
-
-    private static CardLayout CreateCard(View content)
-    {
-        var card = CreateCard();
-        card.Add(content);
-        return card;
-    }
-
-    private static View Field(string label, View input)
-    {
-        var layout = new VerticalStackLayout { Spacing = 5 };
-        layout.Add(new Label { Text = label, Style = (Style)Application.Current!.Resources["FieldLabel"] });
-        layout.Add(input);
-        return layout;
-    }
-
-    private static View SwitchRow(string label, Switch toggle)
-    {
-        var row = new Grid { ColumnDefinitions = { new ColumnDefinition(GridLength.Star), new ColumnDefinition(GridLength.Auto) } };
-        row.Add(new Label { Text = label, VerticalTextAlignment = TextAlignment.Center, TextColor = (Color)Application.Current!.Resources["Primary"] }, 0);
-        row.Add(toggle, 1);
-        return row;
-    }
-
-    private static Button PrimaryButton(string text) => new() { Text = text, Style = (Style)Application.Current!.Resources["PrimaryAction"] };
-    private static Button SecondaryButton(string text) => new() { Text = text, Style = (Style)Application.Current!.Resources["SecondaryAction"] };
-
     private async Task RunButtonOperationAsync(Button button, string loadingText, Func<Task> operation)
     {
         if (!button.IsEnabled)
@@ -1719,6 +1563,10 @@ public partial class MainPage : ContentPage
         try
         {
             await operation();
+        }
+        catch (Exception exception)
+        {
+            SetStatus(exception.Message, Colors.IndianRed);
         }
         finally
         {
@@ -1770,7 +1618,9 @@ public partial class MainPage : ContentPage
 
     private Task<bool> ShowConfirmDialogAsync(string title, string message, string confirmText)
     {
+        CloseModal();
         var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _confirmationCompletion = completion;
         ModalContent.Children.Clear();
         ModalCard.WidthRequest = 420;
         ModalContent.Add(new Label { Text = title, Style = (Style)Application.Current!.Resources["SectionTitle"] });
@@ -1785,8 +1635,8 @@ public partial class MainPage : ContentPage
         var confirm = PrimaryButton(confirmText);
         confirm.Clicked += (_, _) =>
         {
-            CloseModal();
             completion.TrySetResult(true);
+            CloseModal();
         };
         actions.Add(cancel, 0);
         actions.Add(confirm, 1);
@@ -1852,6 +1702,8 @@ public partial class MainPage : ContentPage
 
     private void ShowModal()
     {
+        ModalCard.MaximumHeightRequest = Math.Max(240,Height-80);
+        ModalCard.WidthRequest = Math.Max(240,Math.Min(520,Width-48));
         ModalOverlay.Opacity = 0;
         ModalCard.Scale = 0.96;
         ModalOverlay.IsVisible = true;
@@ -1861,6 +1713,8 @@ public partial class MainPage : ContentPage
 
     private void CloseModal()
     {
+        _confirmationCompletion?.TrySetResult(false);
+        _confirmationCompletion = null;
         ModalOverlay.IsVisible = false;
         ModalContent.Children.Clear();
     }
@@ -1918,13 +1772,15 @@ public partial class MainPage : ContentPage
         SidebarAccountLabel.Text = _demoMode
             ? $"{_demoUser?.Name ?? "Demo account"} · {T("Local demo")}"
             : _role is null ? string.Empty : $"{RoleLabel(_role)} · {T("Institution")}";
+        SidebarAccountLabel.SetAppThemeColor(Label.TextColorProperty, Color.FromArgb("#526174"), Color.FromArgb("#D5D1EE"));
+        SidebarSignOutButton.SetAppThemeColor(Button.TextColorProperty, Color.FromArgb("#292B3D"), Colors.White);
         SidebarSignOutButton.Text = _demoMode ? T("Exit demo") : T("Sign out");
         if (_navigationVisible)
         {
             DesktopNavigation.Add(new Label
             {
                 Text = T("WORKSPACE"),
-                Style = (Style)Application.Current!.Resources["Eyebrow"],
+                TextColor = Color.FromArgb("#7E8E86"), FontSize = 11,
                 Margin = new Thickness(8, 0, 0, 4)
             });
             foreach (var section in GetSectionsForRole())
@@ -1933,7 +1789,7 @@ public partial class MainPage : ContentPage
                 MobileNavigation.Add(CreateNavigationButton(section, true));
             }
             var mobileSignOut = SecondaryButton(_demoMode ? T("Exit demo") : T("Sign out"));
-            mobileSignOut.Clicked += (_, _) => SignOut();
+            mobileSignOut.Clicked += async (_, _) => { if (await LeaveEditorAsync()) SignOut(); };
             MobileNavigation.Add(mobileSignOut);
         }
         OnSizeAllocated(Width, Height);
@@ -2167,22 +2023,34 @@ public partial class MainPage : ContentPage
     });
 
     private static string T(string text) => ExamiqLocalization.Translate(text);
+    private static string L(string template, params object?[] args) => ExamiqLocalization.Format(template,args);
 
     private void LocalizeTree(View view)
     {
+        var translate = view.StyleId != "user-content";
         switch (view)
         {
-            case Label label when label.Text is not null:
+            case Label label when label.Text is not null && translate:
                 label.Text = T(label.Text);
                 break;
             case Button button:
-                button.Text = T(button.Text);
+                if(translate) button.Text = T(button.Text);
                 if (!_feedbackButtons.TryGetValue(button, out _))
                 {
                     _feedbackButtons.Add(button, new object());
                     button.Pressed += async (_, _) => await button.ScaleToAsync(0.985, 65, Easing.CubicOut);
                     button.Released += async (_, _) => await button.ScaleToAsync(1, 100, Easing.CubicOut);
+                    var pointer = new PointerGestureRecognizer();
+                    pointer.PointerEntered += (_,_) => { if(button.IsEnabled) button.Opacity=0.88; };
+                    pointer.PointerExited += (_,_) => button.Opacity=1;
+                    button.GestureRecognizers.Add(pointer);
                 }
+                break;
+            case SearchBar search:
+                search.Placeholder = T(search.Placeholder ?? string.Empty);
+                break;
+            case Picker picker:
+                picker.Title = T(picker.Title ?? string.Empty);
                 break;
             case Entry entry:
                 entry.Placeholder = T(entry.Placeholder ?? string.Empty);
@@ -2216,11 +2084,13 @@ public partial class MainPage : ContentPage
 
     private static string Csv(string value) => $"\"{value.Replace("\"", "\"\"")}\"";
 
-    private void ClearContent()
+    private void ClearContent(bool resetScroll = true)
     {
+        _dashboardActions = null;
         PageContent.Opacity = 0;
         _animateNextPage = true;
         PageContent.Clear();
+        if(resetScroll) _ = ContentScroll.ScrollToAsync(0,0,false);
         _statusLabel = null;
         _statusBanner = null;
         _timerLabel = null;
@@ -2234,8 +2104,8 @@ public partial class MainPage : ContentPage
         public CardLayout(Color? background = null)
         {
             var dark = Application.Current!.RequestedTheme == AppTheme.Dark;
-            BackgroundColor = background ?? (dark ? Color.FromArgb("#1C2533") : Colors.White);
-            Stroke = Color.FromArgb(dark ? "#344155" : "#E5EAF2");
+            BackgroundColor = background ?? (dark ? Color.FromArgb("#202130") : Colors.White);
+            Stroke = Color.FromArgb(dark ? "#3A3B51" : "#E5EAF2");
             StrokeThickness = 1;
             Padding = 0;
             StrokeShape = new Microsoft.Maui.Controls.Shapes.RoundRectangle { CornerRadius = 18 };

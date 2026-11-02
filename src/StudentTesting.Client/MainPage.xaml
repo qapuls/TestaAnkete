@@ -4,7 +4,7 @@
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     Title="Examiq"
-    BackgroundColor="{AppThemeBinding Light={StaticResource Gray100}, Dark={StaticResource Gray950}}">
+    BackgroundColor="{AppThemeBinding Light={StaticResource Gray100}, Dark={StaticResource DarkCanvas}}">
     <Grid
         x:Name="AppLayout"
         ColumnDefinitions="0,*"
@@ -13,32 +13,18 @@
             x:Name="DesktopSidebar"
             Grid.RowSpan="2"
             Grid.Column="0"
-            Padding="18,24"
-            BackgroundColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource Gray950}}"
+            Padding="16,28"
+            BackgroundColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource DarkSurface}}"
             Stroke="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray900}}"
             StrokeShape="Rectangle">
             <Grid RowDefinitions="Auto,*,Auto">
                 <HorizontalStackLayout Spacing="10" VerticalOptions="Center">
-                    <Border
-                        WidthRequest="36"
-                        HeightRequest="36"
-                        Padding="0"
-                        BackgroundColor="{StaticResource Primary}"
-                        StrokeThickness="0"
-                        StrokeShape="RoundRectangle 11">
-                        <Label
-                            Text="e"
-                            FontFamily="OpenSansSemibold"
-                            FontSize="26"
-                            TextColor="White"
-                            HorizontalTextAlignment="Center"
-                            VerticalTextAlignment="Center" />
-                    </Border>
+                    <Image Source="brandmark.png" WidthRequest="36" HeightRequest="36" />
                     <Label
-                        Text="examiq"
+                        Text="Examiq"
                         FontFamily="OpenSansSemibold"
                         FontSize="21"
-                        TextColor="{AppThemeBinding Light={StaticResource Gray950}, Dark={StaticResource Gray100}}"
+                        TextColor="{AppThemeBinding Light={StaticResource Gray950}, Dark={StaticResource DarkText}}"
                         VerticalTextAlignment="Center" />
                 </HorizontalStackLayout>
                 <VerticalStackLayout
@@ -67,13 +53,13 @@
             x:Name="ContentScroll"
             Grid.Row="1"
             Grid.Column="1"
-            BackgroundColor="{AppThemeBinding Light={StaticResource Gray100}, Dark={StaticResource Gray950}}">
+            BackgroundColor="{AppThemeBinding Light={StaticResource Gray100}, Dark={StaticResource DarkCanvas}}">
             <VerticalStackLayout
                 x:Name="PageContent"
                 Padding="42,28,42,48"
-                Spacing="18"
-                MaximumWidthRequest="960"
-                HorizontalOptions="Center"
+                Spacing="16"
+                MaximumWidthRequest="1280"
+                HorizontalOptions="Fill"
                 VerticalOptions="Start" />
         </ScrollView>
 
@@ -95,7 +81,9 @@
                 BackgroundColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource Gray900}}"
                 Stroke="{AppThemeBinding Light={StaticResource Gray200}, Dark={StaticResource Gray600}}"
                 StrokeShape="RoundRectangle 18">
-                <VerticalStackLayout x:Name="ModalContent" Spacing="16" />
+                <ScrollView>
+                    <VerticalStackLayout x:Name="ModalContent" Spacing="16" />
+                </ScrollView>
             </Border>
         </Grid>
     </Grid>
