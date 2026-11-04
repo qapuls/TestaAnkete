@@ -1,0 +1,148 @@
+using System.IO;
+using System.Text.Json;
+using System.Windows;
+using ExamDesk.Client;
+using ExamDesk.Core.Contracts;
+using ExamDesk.Desktop.ViewModels;
+using Microsoft.Win32;
+
+namespace ExamDesk.Desktop.Services;
+
+public enum AppTheme { System, Light, Dark }
+public enum ConnectionMode { Demo, Server }
+
+/// <summary>Per-user preferences stored in %APPDATA%\ExamDesk\settings.json.</summary>
+public sealed class AppSettings
+{
+    public string? Language { get; set; }
+    public AppTheme Theme { get; set; } = AppTheme.System;
+    public ConnectionMode Mode { get; set; } = ConnectionMode.Demo;
+    public string ServerUrl { get; set; } = "https://";
+    public string? LastUsername { get; set; }
+    public double WindowWidth { get; set; }
+    public double WindowHeight { get; set; }
+    public bool WindowMaximized { get; set; }
+
+    private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
+
+    public static AppSettings Load()
+    {
+        try
+        {
+            if (File.Exists(AppPaths.SettingsFile))
+                return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(AppPaths.SettingsFile)) ?? new();
+        }
+        catch (Exception ex) { Log.Error("Settings file is corrupt; defaults are used", ex); }
+        return new AppSettings();
+    }
+
+    public void Save()
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(AppPaths.SettingsFile)!);
+            var tmp = AppPaths.SettingsFile + ".tmp";
+            File.WriteAllText(tmp, JsonSerializer.Serialize(this, Json));
+            File.Move(tmp, AppPaths.SettingsFile, overwrite: true);
+        }
+        catch (Exception ex) { Log.Error("Cannot save settings", ex); }
+    }
+}
+
+public static class AppPaths
+{
+    public static string RoamingDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ExamDesk");
+    public static string LocalDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ExamDesk");
+    public static string SettingsFile => Path.Combine(RoamingDir, "settings.json");
+    public static string DemoDatabase => Path.Combine(LocalDir, "examdesk-demo.db");
+    public static string BackupDir => Path.Combine(LocalDir, "Backups");
+    public static string LogDir => Path.Combine(LocalDir, "Logs");
+    public static string LanguagesDir => Path.Combine(AppContext.BaseDirectory, "Languages");
+}
+
+/// <summary>Composition root shared by all view models.</summary>
+public static class AppServices
+{
+    public static AppSettings Settings { get; set; } = new();
+    public static IExamBackend Backend { get; set; } = null!;
+    public static LocalBackupService? Backup { get; set; }
+    public static MainViewModel Main { get; set; } = null!;
+
+    public static async Task<IExamBackend> CreateBackendAsync()
+    {
+        if (Settings.Mode == ConnectionMode.Server)
+        {
+            Backup = null;
+            return new RemoteBackend(Settings.ServerUrl);
+        }
+        var local = await LocalBackend.CreateAsync(AppPaths.DemoDatabase);
+        Backup = new LocalBackupService(AppPaths.DemoDatabase, AppPaths.BackupDir);
+        try { Backup.RunScheduled(); } catch (Exception ex) { Log.Error("Scheduled backup failed", ex); }
+        return local;
+    }
+}
+
+public static class ThemeService
+{
+    public static bool IsDark { get; private set; }
+
+    public static void Apply(AppTheme mode)
+    {
+        IsDark = mode == AppTheme.Dark || (mode == AppTheme.System && SystemPrefersDark());
+        var uri = new Uri($"pack://application:,,,/ExamDesk;component/Themes/{(IsDark ? "Dark" : "Light")}.xaml");
+        var dictionaries = Application.Current.Resources.MergedDictionaries;
+        var existing = dictionaries.FirstOrDefault(d => d.Source?.OriginalString.Contains("Themes/Light.xaml") == true
+                                                        || d.Source?.OriginalString.Contains("Themes/Dark.xaml") == true);
+        var fresh = new ResourceDictionary { Source = uri };
+        if (existing is null) dictionaries.Insert(0, fresh);
+        else dictionaries[dictionaries.IndexOf(existing)] = fresh;
+    }
+
+    private static bool SystemPrefersDark()
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+            return key?.GetValue("AppsUseLightTheme") is int v && v == 0;
+        }
+        catch { return false; }
+    }
+}
+
+public static class Log
+{
+    private static readonly object Sync = new();
+
+    public static void Info(string message) => Write("INFO", message, null);
+    public static void Error(string message, Exception? ex = null) => Write("ERROR", message, ex);
+
+    private static void Write(string level, string message, Exception? ex)
+    {
+        try
+        {
+            lock (Sync)
+            {
+                Directory.CreateDirectory(AppPaths.LogDir);
+                var file = Path.Combine(AppPaths.LogDir, $"app-{DateTime.Now:yyyyMMdd}.log");
+                File.AppendAllText(file, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} [{level}] {message}{(ex is null ? "" : Environment.NewLine + ex)}{Environment.NewLine}");
+                // Keep 30 days of local logs.
+                foreach (var old in Directory.GetFiles(AppPaths.LogDir, "app-*.log").Where(f => File.GetLastWriteTime(f) < DateTime.Now.AddDays(-30)))
+                    File.Delete(old);
+            }
+        }
+        catch { /* logging must never crash the app */ }
+    }
+}
+
+public static class ErrorText
+{
+    public static string For(Exception ex) => ex switch
+    {
+        ApiException api when api.Code == ApiErrorCode.PasswordPolicy && api.Detail is { } d =>
+            L.T("Error.PasswordPolicy") + Environment.NewLine + string.Join(Environment.NewLine, d.Split(';').Select(k => "• " + L.T(k))),
+        ApiException { Code: ApiErrorCode.Validation, Detail: { } d } => L.T("Error.Validation") + " " + L.F("Error.ValidationField", d),
+        ApiException { Code: ApiErrorCode.ActiveAttemptExists, Detail: { } d } => L.F("Error.ActiveAttemptExistsNamed", d),
+        ApiException api => L.T($"Error.{api.Code}"),
+        _ => L.T("Error.Unexpected") + Environment.NewLine + ex.Message
+    };
+}

@@ -1,0 +1,162 @@
+<UserControl x:Class="ExamDesk.Desktop.Views.UsersView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:ExamDesk.Desktop.Services"
+             xmlns:ui="clr-namespace:ExamDesk.Desktop.Controls">
+    <Grid Margin="36,0,36,24">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <Grid Grid.ColumnSpan="2" Margin="0,0,0,16">
+            <StackPanel Orientation="Horizontal">
+                <TextBox Width="280" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" ui:Ui.Placeholder="{loc:Loc Users.SearchHint}">
+                    <TextBox.InputBindings>
+                        <KeyBinding Key="Return" Command="{Binding SearchCommand}"/>
+                    </TextBox.InputBindings>
+                </TextBox>
+                <ComboBox Width="220" Margin="10,0,0,0" ItemsSource="{Binding RoleFilters}" SelectedItem="{Binding RoleChoice}" DisplayMemberPath="Label"/>
+                <Button Style="{StaticResource Btn.Secondary}" ui:Ui.Icon="&#xE721;" Margin="10,0,0,0" Command="{Binding SearchCommand}"/>
+            </StackPanel>
+            <Button HorizontalAlignment="Right" Style="{StaticResource Btn.Primary}" Content="{loc:Loc Users.New}" ui:Ui.Icon="&#xE8FA;" Command="{Binding NewCommand}"/>
+        </Grid>
+
+        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="20,12">
+            <DataGrid ItemsSource="{Binding Users}" SelectedItem="{Binding Selected}">
+                <DataGrid.Columns>
+                    <DataGridTemplateColumn Header="{loc:Loc Users.Col.Name}" Width="2*" SortMemberPath="FullName">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal">
+                                    <Border Width="30" Height="30" CornerRadius="15" Background="{DynamicResource Brush.AccentSoft}">
+                                        <TextBlock Text="{Binding FullName, Converter={StaticResource Initials}}" FontSize="11.5" FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource Brush.AccentText}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </Border>
+                                    <StackPanel Margin="10,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding FullName}" FontWeight="SemiBold"/>
+                                        <TextBlock Text="{Binding Username}" FontSize="11.5" Foreground="{DynamicResource Brush.TextMuted}"/>
+                                    </StackPanel>
+                                </StackPanel>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="{loc:Loc Users.Col.Role}" Binding="{Binding Role, Converter={StaticResource EnumLoc}}" Width="1.3*" MinWidth="170" SortMemberPath="Role"/>
+                    <DataGridTextColumn Header="{loc:Loc Users.Col.StudentNumber}" Binding="{Binding StudentNumber}" Width="110"/>
+                    <DataGridTextColumn Header="{loc:Loc Users.Col.Email}" Binding="{Binding Email}" Width="1.3*"/>
+                    <DataGridTemplateColumn Header="{loc:Loc Users.Col.Status}" Width="120">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <Border x:Name="B" CornerRadius="10" Padding="8,2" HorizontalAlignment="Left" Background="{DynamicResource Brush.SuccessSoft}">
+                                    <TextBlock x:Name="T" Text="{loc:Loc Users.Active}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Success}"/>
+                                </Border>
+                                <DataTemplate.Triggers>
+                                    <DataTrigger Binding="{Binding IsActive}" Value="False">
+                                        <Setter TargetName="B" Property="Background" Value="{DynamicResource Brush.SurfaceAlt}"/>
+                                        <Setter TargetName="T" Property="Text" Value="{loc:Loc Users.Inactive}"/>
+                                        <Setter TargetName="T" Property="Foreground" Value="{DynamicResource Brush.TextMuted}"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsLocked}" Value="True">
+                                        <Setter TargetName="B" Property="Background" Value="{DynamicResource Brush.DangerSoft}"/>
+                                        <Setter TargetName="T" Property="Text" Value="{loc:Loc Users.Locked}"/>
+                                        <Setter TargetName="T" Property="Foreground" Value="{DynamicResource Brush.Danger}"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsAnonymized}" Value="True">
+                                        <Setter TargetName="T" Property="Text" Value="{loc:Loc Users.Anonymized}"/>
+                                    </DataTrigger>
+                                </DataTemplate.Triggers>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTemplateColumn Header="MFA" Width="60">
+                        <DataGridTemplateColumn.CellTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="&#xE72E;" Style="{StaticResource Icon}" HorizontalAlignment="Left" Foreground="{DynamicResource Brush.Success}"
+                                           Visibility="{Binding MfaEnabled, Converter={StaticResource BoolVis}}"/>
+                            </DataTemplate>
+                        </DataGridTemplateColumn.CellTemplate>
+                    </DataGridTemplateColumn>
+                    <DataGridTextColumn Header="{loc:Loc Users.Col.LastLogin}" Binding="{Binding LastLoginAt, Converter={StaticResource LocalTime}}" Width="*" SortMemberPath="LastLoginAt"/>
+                </DataGrid.Columns>
+            </DataGrid>
+        </Border>
+
+        <!-- Edit panel -->
+        <!-- Edit drawer: slides over the table so the table keeps its full width -->
+        <Border Grid.Row="1" Grid.ColumnSpan="2" Style="{StaticResource Card}" Width="380" HorizontalAlignment="Right" Padding="22"
+                Effect="{StaticResource Shadow.Popup}" BorderBrush="{DynamicResource Brush.BorderStrong}"
+                Visibility="{Binding IsEditing, Converter={StaticResource BoolVis}}">
+            <ScrollViewer>
+                <StackPanel>
+                    <Button HorizontalAlignment="Right" Style="{StaticResource Btn.Icon}" ui:Ui.Icon="&#xE711;" Margin="0,-8,-8,-30"
+                            ToolTip="{loc:Loc Common.Cancel}" Command="{Binding CloseEditorCommand}"/>
+                    <TextBlock Margin="0,0,0,16">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource Text.H3}">
+                                <Setter Property="Text" Value="{loc:Loc Users.Edit}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding EditId}" Value="{x:Null}">
+                                        <Setter Property="Text" Value="{loc:Loc Users.New}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <TextBlock Text="{loc:Loc Users.FullName}" Style="{StaticResource Text.Label}"/>
+                    <TextBox Text="{Binding EditFullName, UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBlock Text="{loc:Loc Users.Username}" Style="{StaticResource Text.Label}" Margin="0,12,0,6"/>
+                    <TextBox Text="{Binding EditUsername, UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBlock Text="{loc:Loc Users.Role}" Style="{StaticResource Text.Label}" Margin="0,12,0,6"/>
+                    <ComboBox ItemsSource="{Binding Roles}" SelectedItem="{Binding EditRole}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Converter={StaticResource EnumLoc}}"/>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <TextBlock Text="{loc:Loc Users.Email}" Style="{StaticResource Text.Label}" Margin="0,12,0,6"/>
+                    <TextBox Text="{Binding EditEmail, UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBlock Text="{loc:Loc Users.StudentNumber}" Style="{StaticResource Text.Label}" Margin="0,12,0,6"/>
+                    <TextBox Text="{Binding EditStudentNumber, UpdateSourceTrigger=PropertyChanged}"/>
+
+                    <TextBlock Margin="0,16,0,6">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock" BasedOn="{StaticResource Text.Label}">
+                                <Setter Property="Text" Value="{loc:Loc Users.ResetPassword}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding EditId}" Value="{x:Null}">
+                                        <Setter Property="Text" Value="{loc:Loc Users.InitialPassword}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBox Text="{Binding EditPassword, UpdateSourceTrigger=PropertyChanged}" FontFamily="Consolas"/>
+                        <Button Grid.Column="1" Style="{StaticResource Btn.Icon}" ui:Ui.Icon="&#xE8C8;" ToolTip="{loc:Loc Access.Copy}" Command="{Binding CopyPasswordCommand}" Margin="4,0,0,0"/>
+                        <Button Grid.Column="2" Style="{StaticResource Btn.Icon}" ui:Ui.Icon="&#xE895;" ToolTip="{loc:Loc Users.Generate}" Command="{Binding GeneratePasswordCommand}"/>
+                    </Grid>
+                    <TextBlock Text="{loc:Loc Users.PasswordPolicy}" Style="{StaticResource Text.Muted}" FontSize="12" Margin="0,4,0,0"/>
+
+                    <CheckBox Style="{StaticResource Switch}" Content="{loc:Loc Users.MustChange}" IsChecked="{Binding EditMustChange}" Margin="0,16,0,0"/>
+                    <CheckBox Style="{StaticResource Switch}" Content="{loc:Loc Users.Active}" IsChecked="{Binding EditActive}" Margin="0,12,0,0"/>
+
+                    <Button Style="{StaticResource Btn.Primary}" Content="{loc:Loc Common.Save}" ui:Ui.Icon="&#xE74E;" Command="{Binding SaveCommand}" Margin="0,20,0,0"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0" Visibility="{Binding EditId, Converter={StaticResource HasVis}}">
+                        <Button Content="{loc:Loc Users.Unlock}" ui:Ui.Icon="&#xE785;" Command="{Binding UnlockCommand}" Margin="0,0,8,0"/>
+                        <Button Style="{StaticResource Btn.DangerGhost}" Content="{loc:Loc Users.Anonymize}" ui:Ui.Icon="&#xE74D;" Command="{Binding AnonymizeCommand}"/>
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+    </Grid>
+</UserControl>

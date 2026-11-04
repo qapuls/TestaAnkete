@@ -1,17 +1,15 @@
-**/bin/
-**/obj/
-.tools/
-artifacts/
+# Build output
+bin/
+obj/
+publish/
+*.user
 .vs/
 .idea/
-.vscode/
-*.user
-*.suo
-*.apk
-*.aab
-*.msix
-*.exe
-*.pdb
-*.log
-.env
-**/appsettings.*.local.json
+TestResults/
+
+# Local databases and logs
+*.db
+*.db-wal
+*.db-shm
+
+# The ready installer in dist/ is a deliverable and is committed on purpose.

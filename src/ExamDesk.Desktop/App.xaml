@@ -1,0 +1,33 @@
+<Application x:Class="ExamDesk.Desktop.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:c="clr-namespace:ExamDesk.Desktop.Converters"
+             ShutdownMode="OnMainWindowClose">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Themes/Light.xaml"/>
+                <ResourceDictionary Source="Themes/Styles.xaml"/>
+                <ResourceDictionary Source="Views/Templates.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+            <c:InverseBoolConverter x:Key="InvBool"/>
+            <c:BoolVisConverter x:Key="BoolVis"/>
+            <c:HasValueVisConverter x:Key="HasVis"/>
+            <c:EnumLocConverter x:Key="EnumLoc"/>
+            <c:LocFormatConverter x:Key="LocFmt"/>
+            <c:EnumEqualsConverter x:Key="EnumEq"/>
+            <c:StringEqualsConverter x:Key="StrEq"/>
+            <c:LocalTimeConverter x:Key="LocalTime"/>
+            <c:DurationConverter x:Key="Duration"/>
+            <c:PassBrushConverter x:Key="PassBrush"/>
+            <c:PassTextConverter x:Key="PassText"/>
+            <c:PercentConverter x:Key="Pct"/>
+            <c:RoleIconConverter x:Key="RoleIcon"/>
+            <c:AuditBrushConverter x:Key="AuditBrush"/>
+            <c:ScaleConverter x:Key="Scale"/>
+            <c:InitialsConverter x:Key="Initials"/>
+            <c:AttemptStatusBrushConverter x:Key="StatusBrush"/>
+            <c:UnlimitedConverter x:Key="Unlimited"/>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

@@ -1,0 +1,203 @@
+<UserControl x:Class="ExamDesk.Desktop.Views.LoginView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:ExamDesk.Desktop.Services"
+             xmlns:ui="clr-namespace:ExamDesk.Desktop.Controls">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="5*" MinWidth="380"/>
+            <ColumnDefinition Width="6*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Brand panel -->
+        <Border Background="{DynamicResource Brush.Hero}">
+            <Grid Margin="56,64,56,40">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <StackPanel Orientation="Horizontal">
+                    <Image Source="pack://application:,,,/ExamDesk;component/Assets/logo.png" Width="44" Height="44"/>
+                    <TextBlock Text="ExamDesk" Foreground="White" FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center" Margin="14,0,0,0"/>
+                </StackPanel>
+                <StackPanel Grid.Row="1" VerticalAlignment="Center" MaxWidth="440" HorizontalAlignment="Left">
+                    <TextBlock Text="{loc:Loc Login.Hero}" Foreground="White" FontSize="34" FontWeight="SemiBold" TextWrapping="Wrap"
+                               FontFamily="{StaticResource Font.Display}" LineHeight="42"/>
+                    <TextBlock Text="{loc:Loc Login.HeroSub}" Foreground="#C7D2FE" FontSize="15" TextWrapping="Wrap" Margin="0,16,0,32"/>
+                    <ItemsControl>
+                        <ItemsControl.Resources>
+                            <Style TargetType="StackPanel">
+                                <Setter Property="Orientation" Value="Horizontal"/>
+                                <Setter Property="Margin" Value="0,0,0,14"/>
+                            </Style>
+                        </ItemsControl.Resources>
+                        <StackPanel>
+                            <Border Width="32" Height="32" CornerRadius="8" Background="#26FFFFFF">
+                                <TextBlock Text="&#xE72E;" Style="{StaticResource Icon}" Foreground="White"/>
+                            </Border>
+                            <TextBlock Text="{loc:Loc Login.Feature1}" Foreground="White" FontSize="14" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                        </StackPanel>
+                        <StackPanel>
+                            <Border Width="32" Height="32" CornerRadius="8" Background="#26FFFFFF">
+                                <TextBlock Text="&#xE916;" Style="{StaticResource Icon}" Foreground="White"/>
+                            </Border>
+                            <TextBlock Text="{loc:Loc Login.Feature2}" Foreground="White" FontSize="14" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                        </StackPanel>
+                        <StackPanel>
+                            <Border Width="32" Height="32" CornerRadius="8" Background="#26FFFFFF">
+                                <TextBlock Text="&#xE9D2;" Style="{StaticResource Icon}" Foreground="White"/>
+                            </Border>
+                            <TextBlock Text="{loc:Loc Login.Feature3}" Foreground="White" FontSize="14" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                        </StackPanel>
+                    </ItemsControl>
+                </StackPanel>
+                <TextBlock Grid.Row="2" Text="© 2026 ExamDesk" Foreground="#93A3C4" FontSize="12"/>
+            </Grid>
+        </Border>
+
+        <!-- Sign-in form -->
+        <Grid Grid.Column="1" Background="{DynamicResource Brush.Bg}">
+            <!-- Language switcher (below the caption buttons) -->
+            <Border Panel.ZIndex="1" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,48,32,0" Background="{DynamicResource Brush.Surface}"
+                    BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1" CornerRadius="10" Padding="2">
+                <ItemsControl ItemsSource="{Binding LanguageChoices}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <RadioButton Style="{StaticResource Segment}" GroupName="LoginLang" Padding="12,6" Content="{Binding Code}"
+                                         ToolTip="{Binding Name}" Typography.Capitals="AllSmallCaps"
+                                         IsChecked="{Binding IsSelected, Mode=TwoWay}"/>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Border>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel Width="440" VerticalAlignment="Center" Margin="0,90,0,40">
+                    <TextBlock Text="{loc:Loc Login.Title}" Style="{StaticResource Text.H1}"/>
+                    <TextBlock Text="{loc:Loc Login.Subtitle}" Style="{StaticResource Text.Muted}" Margin="0,6,0,24"/>
+
+                    <!-- QR / link banner -->
+                    <Border Style="{StaticResource Card.Flat}" Background="{DynamicResource Brush.AccentSoft}" BorderThickness="0" Margin="0,0,0,16"
+                            Visibility="{Binding PendingCode, Converter={StaticResource HasVis}}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xED14;" Style="{StaticResource Icon}" Foreground="{DynamicResource Brush.AccentText}" Margin="0,0,10,0"/>
+                            <TextBlock Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.AccentText}" TextWrapping="Wrap" MaxWidth="330">
+                                <TextBlock.Text>
+                                    <MultiBinding Converter="{StaticResource LocFmt}">
+                                        <Binding Source="{x:Static loc:Localizer.Instance}" Path="[Login.PendingCode]"/>
+                                        <Binding Path="PendingCode"/>
+                                    </MultiBinding>
+                                </TextBlock.Text>
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card.Flat}" Background="{DynamicResource Brush.WarningSoft}" BorderThickness="0" Margin="0,0,0,16"
+                            Visibility="{Binding InfoMessage, Converter={StaticResource HasVis}}">
+                        <TextBlock Text="{Binding InfoMessage}" Style="{StaticResource Text.Body}" Foreground="{DynamicResource Brush.Warning}"/>
+                    </Border>
+
+                    <TextBlock Text="{loc:Loc Login.Username}" Style="{StaticResource Text.Label}"/>
+                    <TextBox x:Name="UserBox" Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}" ui:Ui.Placeholder="{loc:Loc Login.UsernameHint}"/>
+                    <TextBlock Text="{loc:Loc Login.Password}" Style="{StaticResource Text.Label}" Margin="0,16,0,6"/>
+                    <PasswordBox ui:PasswordHelper.BoundPassword="{Binding Password, Mode=TwoWay}" ui:Ui.Placeholder="{loc:Loc Login.PasswordHint}"/>
+
+                    <StackPanel Visibility="{Binding MfaRequired, Converter={StaticResource BoolVis}}">
+                        <TextBlock Text="{loc:Loc Login.MfaCode}" Style="{StaticResource Text.Label}" Margin="0,16,0,6"/>
+                        <TextBox Text="{Binding MfaCode, UpdateSourceTrigger=PropertyChanged}" MaxLength="6" FontSize="18"
+                                 ui:Ui.Placeholder="000000" InputScope="Number"/>
+                    </StackPanel>
+
+                    <Border Background="{DynamicResource Brush.DangerSoft}" CornerRadius="8" Padding="12,10" Margin="0,16,0,0"
+                            Visibility="{Binding ErrorMessage, Converter={StaticResource HasVis}}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xEA39;" Style="{StaticResource Icon}" Foreground="{DynamicResource Brush.Danger}" Margin="0,0,10,0" VerticalAlignment="Top"/>
+                            <TextBlock Text="{Binding ErrorMessage}" Foreground="{DynamicResource Brush.Danger}" TextWrapping="Wrap" MaxWidth="330" FontSize="13.5"/>
+                        </StackPanel>
+                    </Border>
+
+                    <Button Style="{StaticResource Btn.Primary}" Content="{loc:Loc Login.SignIn}" Command="{Binding LoginCommand}" IsDefault="True"
+                            Margin="0,22,0,0" Padding="16,12" FontSize="14.5" IsEnabled="{Binding IsBusy, Converter={StaticResource InvBool}}"/>
+                    <ProgressBar IsIndeterminate="True" Height="3" Margin="0,8,0,0" Visibility="{Binding IsBusy, Converter={StaticResource BoolVis}}"/>
+
+                    <!-- Connection -->
+                    <Border Margin="0,22,0,0" Padding="12,10" CornerRadius="10" Background="{DynamicResource Brush.SurfaceAlt}"
+                            BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <Ellipse Width="8" Height="8" Fill="{DynamicResource Brush.Success}" VerticalAlignment="Center"/>
+                            <StackPanel Grid.Column="1" Margin="10,0,10,0">
+                                <TextBlock Text="{loc:Loc Login.ConnectedTo}" Style="{StaticResource Text.Muted}" FontSize="11.5"/>
+                                <TextBlock Text="{Binding Endpoint}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Text}"
+                                           TextTrimming="CharacterEllipsis"/>
+                            </StackPanel>
+                            <Button Grid.Column="2" Style="{StaticResource Btn.Icon}" ui:Ui.Icon="&#xE713;" ToolTip="{loc:Loc Login.Connection}"
+                                    Command="{Binding ToggleConnectionCommand}"/>
+                        </Grid>
+                    </Border>
+                    <Border Style="{StaticResource Card}" Margin="0,12,0,0" Padding="16" Visibility="{Binding ShowConnection, Converter={StaticResource BoolVis}}">
+                        <StackPanel>
+                            <TextBlock Text="{loc:Loc Login.Mode}" Style="{StaticResource Text.Label}"/>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                                <RadioButton Content="{loc:Loc Login.ModeDemo}" Margin="0,0,20,0"
+                                             IsChecked="{Binding Mode, Converter={StaticResource EnumEq}, ConverterParameter=Demo}"/>
+                                <RadioButton Content="{loc:Loc Login.ModeServer}"
+                                             IsChecked="{Binding Mode, Converter={StaticResource EnumEq}, ConverterParameter=Server}"/>
+                            </StackPanel>
+                            <TextBlock Text="{loc:Loc Login.ServerUrl}" Style="{StaticResource Text.Label}"/>
+                            <TextBox Text="{Binding ServerUrl, UpdateSourceTrigger=PropertyChanged}" ui:Ui.Placeholder="https://exam.example.edu"
+                                     IsEnabled="{Binding Mode, Converter={StaticResource EnumEq}, ConverterParameter=Server}"/>
+                            <TextBlock Text="{Binding ConnectionStatus}" Style="{StaticResource Text.Muted}" Margin="0,8,0,0"
+                                       Visibility="{Binding ConnectionStatus, Converter={StaticResource HasVis}}"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+                                <Button Content="{loc:Loc Login.TestConnection}" Command="{Binding TestConnectionCommand}" Margin="0,0,8,0"/>
+                                <Button Style="{StaticResource Btn.Primary}" Content="{loc:Loc Common.Apply}" Command="{Binding ApplyConnectionCommand}"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Demo accounts -->
+                    <StackPanel Margin="0,26,0,0" Visibility="{Binding IsDemo, Converter={StaticResource BoolVis}}">
+                        <TextBlock Text="{loc:Loc Login.DemoAccounts}" Style="{StaticResource Text.Overline}"/>
+                        <ItemsControl ItemsSource="{Binding DemoAccounts}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Style="{StaticResource Btn.Secondary}" Margin="0,0,8,8" Padding="10,8" HorizontalContentAlignment="Stretch"
+                                            Command="{Binding DataContext.UseDemoAccountCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Border Width="30" Height="30" CornerRadius="8" Background="{DynamicResource Brush.AccentSoft}" Margin="0,0,10,0">
+                                                <TextBlock Text="{Binding Role, Converter={StaticResource RoleIcon}}" Style="{StaticResource Icon}" FontSize="14"
+                                                           Foreground="{DynamicResource Brush.Accent}"/>
+                                            </Border>
+                                            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Role, Converter={StaticResource EnumLoc}}" FontSize="12.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                                           ToolTip="{Binding Role, Converter={StaticResource EnumLoc}}"/>
+                                                <TextBlock Text="{Binding Username}" FontSize="11.5" FontWeight="Normal" Foreground="{DynamicResource Brush.TextMuted}"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</UserControl>
