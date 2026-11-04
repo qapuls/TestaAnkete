@@ -7,7 +7,7 @@
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource Brush.Bg}"
         FontFamily="{StaticResource Font.Text}"
-        TextOptions.TextFormattingMode="Display"
+        TextOptions.TextFormattingMode="Ideal"
         UseLayoutRounding="True">
     <WindowChrome.WindowChrome>
         <WindowChrome CaptionHeight="36" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="8" UseAeroCaptionButtons="False"/>
@@ -26,6 +26,16 @@
                     <ProgressBar IsIndeterminate="True" Width="180" Height="4" Margin="0,12,0,0" Background="#33FFFFFF" Foreground="White"/>
                 </StackPanel>
             </Grid>
+
+            <!-- Toast notification -->
+            <Border HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,28" Padding="16,11" CornerRadius="10"
+                    Background="{DynamicResource Brush.Sidebar}" Effect="{StaticResource Shadow.Popup}" IsHitTestVisible="False"
+                    Visibility="{Binding Toast, Converter={StaticResource HasVis}}">
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="&#xE73E;" Style="{StaticResource Icon}" FontSize="14" Foreground="#86EFAC" Margin="0,0,10,0"/>
+                    <TextBlock Text="{Binding Toast}" Foreground="White" FontSize="14" MaxWidth="560" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
 
             <!-- Caption buttons (custom title bar) -->
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top">

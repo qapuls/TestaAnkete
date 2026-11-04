@@ -35,6 +35,8 @@ public interface IExamBackend
     Task<TestDetailDto> GetTestAsync(int id);
     Task<TestDetailDto> SaveTestAsync(TestDetailDto test);
     Task DeleteTestAsync(int id);
+    /// <summary>Copies an own test or a shared template into a new, unpublished test owned by the caller.</summary>
+    Task<TestDetailDto> CopyTestAsync(int id);
     Task<ImportReportDto> ImportQuestionsAsync(ImportRequest request);
     Task<List<TestVersionDto>> GetTestVersionsAsync(int testId);
 

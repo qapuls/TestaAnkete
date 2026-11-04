@@ -234,7 +234,7 @@
                                 </Grid>
                             </Border>
                             <Button Content="{loc:Loc Retention.Run}" ui:Ui.Icon="&#xE72C;" HorizontalAlignment="Left" Margin="0,14,0,0" Command="{Binding RunRetentionCommand}"/>
-                            <TextBlock Style="{StaticResource Text.Muted}" Margin="0,10,0,0" FontSize="12.5" Visibility="{Binding Retention, Converter={StaticResource HasVis}}">
+                            <TextBlock Style="{StaticResource Text.Muted}" Margin="0,10,0,0" FontSize="13" Visibility="{Binding Retention, Converter={StaticResource HasVis}}">
                                 <TextBlock.Text>
                                     <MultiBinding Converter="{StaticResource LocFmt}">
                                         <Binding Source="{x:Static loc:Localizer.Instance}" Path="[Retention.Report]"/>

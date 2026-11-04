@@ -6,7 +6,10 @@
 |---|:-:|:-:|:-:|:-:|
 | Pildīt testus, redzēt savus rezultātus | ✔ | | | |
 | Pārskats, visu rezultātu apskate, meklēšana, eksports | | ✔ | ✔ | ✔ |
-| Testu, kategoriju, jautājumu, Excel importa, piekļuves kodu pārvaldība | | | ✔ | ✔ |
+| Savu testu izveide, jautājumi, Excel imports, piekļuves kodi / QR | | ✔ | ✔ | ✔ |
+| Kopīgošana kā veidne un veidņu kopēšana no kopīgās bibliotēkas | | ✔ | ✔ | ✔ |
+| Visu (arī citu autoru) testu rediģēšana un dzēšana | | | ✔ | ✔ |
+| Kategoriju dzēšana | | | ✔ | ✔ |
 | Lietotāju pārvaldība, audita žurnāls, rezerves kopijas, datu aizsardzība | | | | ✔ |
 
 Tiesības pārbauda serveris (un demonstrācijā — tas pats biznesa slānis); saskarnes paslēptās sadaļas nav vienīgā aizsardzība.
@@ -42,6 +45,13 @@ pieejamības periods, kā arī slēdži:
 
 Katra satura izmaiņa izveido jaunu versiju (**Versiju vēsture**). Studentu rezultāti vienmēr attiecas uz versiju, kuru viņi
 pildīja, tāpēc testa rediģēšana nemaina vecos rezultātus. Testa dzēšana to paslēpj studentiem, rezultāti saglabājas.
+
+## Kopīgā veidņu bibliotēka
+
+Pasniedzēji veido un pārvalda **savus** testus; citu autoru testus viņi mainīt nevar.
+Testa iestatījumos ieslēdziet **Kopīgot kā veidni citiem pasniedzējiem** — tests parādīsies cilnē **Kopīgā bibliotēka**.
+Kolēģis nospiež **Izmantot kā veidni** un saņem savu nepublicētu kopiju (jautājumi un iestatījumi), ko var brīvi mainīt;
+oriģināls paliek nemainīts. Cilnes: **Mani testi**, **Kopīgā bibliotēka** un administratoriem **Visi testi**.
 
 ## Excel imports
 

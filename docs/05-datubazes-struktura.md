@@ -4,7 +4,8 @@ Datubāzes modelis ir definēts vienreiz (`src/ExamDesk.Data/ExamDbContext.cs`) 
 versijā (SQLite), gan centrālajā serverī (PostgreSQL). Visi vaicājumi tiek veidoti ar EF Core, kas vienmēr izmanto
 parametrizētu SQL. Visi laika zīmogi tiek glabāti UTC.
 
-Shēmas versija tiek glabāta tabulā `Settings` (`Schema.Version`), lai nākamajās versijās varētu veikt kontrolētu migrāciju.
+Shēmas versija tiek glabāta tabulā `Settings` (`Schema.Version`). Startējot programma automātiski atjaunina vecākas
+datubāzes (1 → 2: kolonna `Tests.IsSharedTemplate`), saglabājot visus datus.
 
 ## ER pārskats
 
@@ -64,6 +65,8 @@ AuditLog (neatkarīga)          Settings (atslēga/vērtība)
 | MaxAttempts | 0 = neierobežoti |
 | QuestionsPerAttempt | 0 = visi, citādi nejauša izlase |
 | IsPublished, OpenToAllStudents | publicēšana; `false` = tikai ar piekļuves kodu / QR |
+| IsSharedTemplate | redzams citiem pasniedzējiem kopīgajā bibliotēkā kā veidne (shēmas versija 2) |
+| CreatedById | autors; pasniedzējs drīkst mainīt tikai savus testus |
 | AvailableFrom, AvailableUntil | pieejamības logs |
 | Version | palielinās ar katru satura izmaiņu |
 | IsDeleted | mīkstā dzēšana (rezultāti saglabājas) |

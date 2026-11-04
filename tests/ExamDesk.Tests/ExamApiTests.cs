@@ -1,4 +1,4 @@
-﻿using ExamDesk.Core.Contracts;
+using ExamDesk.Core.Contracts;
 using ExamDesk.Core.Domain;
 using ExamDesk.Core.Security;
 using ExamDesk.Data;
@@ -105,7 +105,7 @@ public class AuthenticationTests
         var ex = await Assert.ThrowsAsync<ApiException>(() => env.Api.GetUsersAsync(student, new UserFilter()));
         Assert.Equal(ApiErrorCode.Forbidden, ex.Code);
         await Assert.ThrowsAsync<ApiException>(() => env.Api.SearchResultsAsync(student, new ResultFilter()));
-        await Assert.ThrowsAsync<ApiException>(() => env.Api.SaveTestAsync(teacher, new TestDetailDto { Title = "x" }));
+        await Assert.ThrowsAsync<ApiException>(() => env.Api.DeleteTestAsync(teacher, env.TestIdAsync("Computer Science").Result)); // not the owner
         await Assert.ThrowsAsync<ApiException>(() => env.Api.SearchAuditAsync(teacher, new AuditFilter()));
         Assert.NotEmpty(await env.Api.SearchResultsAsync(teacher, new ResultFilter()));
         var anon = await Assert.ThrowsAsync<ApiException>(() => env.Api.GetTestsAsync(new CallContext("forged-token", null)));

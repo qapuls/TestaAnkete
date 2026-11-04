@@ -36,9 +36,9 @@
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <StackPanel Orientation="Horizontal">
-                                    <Button Style="{StaticResource Btn.Ghost}" Padding="10,5" FontSize="12.5" Content="{loc:Loc Results.Open}"
+                                    <Button Style="{StaticResource Btn.Ghost}" Padding="10,5" FontSize="13" Content="{loc:Loc Results.Open}"
                                             Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
-                                    <Button Style="{StaticResource Btn.Ghost}" Padding="10,5" FontSize="12.5" ui:Ui.Icon="&#xE7B3;" Content="{loc:Loc Results.Review}"
+                                    <Button Style="{StaticResource Btn.Ghost}" Padding="10,5" FontSize="13" ui:Ui.Icon="&#xE7B3;" Content="{loc:Loc Results.Review}"
                                             Foreground="{DynamicResource Brush.AccentText}" Visibility="{Binding CanReview, Converter={StaticResource BoolVis}}"
                                             Command="{Binding DataContext.ReviewCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
                                 </StackPanel>

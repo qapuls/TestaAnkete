@@ -127,6 +127,7 @@ public sealed class RemoteBackend : IExamBackend, IDisposable
     public Task<TestDetailDto> GetTestAsync(int id) => CallAsync<TestDetailDto>(Get, $"api/v1/tests/{id}");
     public Task<TestDetailDto> SaveTestAsync(TestDetailDto test) => CallAsync<TestDetailDto>(Post, "api/v1/tests", test);
     public Task DeleteTestAsync(int id) => CallAsync(Delete, $"api/v1/tests/{id}");
+    public Task<TestDetailDto> CopyTestAsync(int id) => CallAsync<TestDetailDto>(Post, $"api/v1/tests/{id}/copy");
     public Task<ImportReportDto> ImportQuestionsAsync(ImportRequest request) => CallAsync<ImportReportDto>(Post, $"api/v1/tests/{request.TestId}/import", request);
     public Task<List<TestVersionDto>> GetTestVersionsAsync(int testId) => CallAsync<List<TestVersionDto>>(Get, $"api/v1/tests/{testId}/versions");
 

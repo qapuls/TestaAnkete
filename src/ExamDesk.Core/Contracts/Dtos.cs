@@ -115,6 +115,11 @@ public sealed class TestSummaryDto
     public int Version { get; set; }
     public int AttemptCount { get; set; }
     public DateTime UpdatedAt { get; set; }
+    public int? OwnerId { get; set; }
+    public string? OwnerName { get; set; }
+    public bool IsSharedTemplate { get; set; }
+    /// <summary>The caller may edit, delete and manage access codes for this test.</summary>
+    public bool CanEdit { get; set; }
 }
 
 public sealed class OptionDto
@@ -150,6 +155,7 @@ public sealed class TestDetailDto
     public int QuestionsPerAttempt { get; set; }
     public bool IsPublished { get; set; }
     public bool OpenToAllStudents { get; set; } = true;
+    public bool IsSharedTemplate { get; set; }
     public DateTime? AvailableFrom { get; set; }
     public DateTime? AvailableUntil { get; set; }
     public int Version { get; set; }

@@ -142,6 +142,7 @@ api.MapGet("/tests", (HttpContext h, ExamApi a) => a.GetTestsAsync(Ctx(h)));
 api.MapGet("/tests/{id:int}", (HttpContext h, ExamApi a, int id) => a.GetTestAsync(Ctx(h), id));
 api.MapPost("/tests", (HttpContext h, ExamApi a, TestDetailDto t) => a.SaveTestAsync(Ctx(h), t));
 api.MapDelete("/tests/{id:int}", (HttpContext h, ExamApi a, int id) => a.DeleteTestAsync(Ctx(h), id));
+api.MapPost("/tests/{id:int}/copy", (HttpContext h, ExamApi a, int id) => a.CopyTestAsync(Ctx(h), id));
 api.MapPost("/tests/{id:int}/import", (HttpContext h, ExamApi a, int id, ImportRequest r) => { r.TestId = id; return a.ImportQuestionsAsync(Ctx(h), r); });
 api.MapGet("/tests/{id:int}/versions", (HttpContext h, ExamApi a, int id) => a.GetTestVersionsAsync(Ctx(h), id));
 api.MapGet("/tests/{id:int}/access-codes", (HttpContext h, ExamApi a, int id) => a.GetAccessCodesAsync(Ctx(h), id));

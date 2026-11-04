@@ -155,7 +155,7 @@
                                 <DataTemplate>
                                     <StackPanel VerticalAlignment="Center">
                                         <TextBlock Text="{Binding StudentName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                                        <TextBlock FontSize="11.5" Foreground="{DynamicResource Brush.TextMuted}">
+                                        <TextBlock FontSize="12" Foreground="{DynamicResource Brush.TextMuted}">
                                             <Run Text="{Binding Username, Mode=OneWay}"/> <Run Text="{Binding StudentNumber, Mode=OneWay}"/>
                                         </TextBlock>
                                     </StackPanel>
@@ -186,7 +186,7 @@
                         <DataGridTemplateColumn Header="{loc:Loc Results.Col.Status}" Width="120" SortMemberPath="Status">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <TextBlock Text="{Binding Status, Converter={StaticResource EnumLoc}}" Foreground="{Binding Status, Converter={StaticResource StatusBrush}}" FontSize="12.5"/>
+                                    <TextBlock Text="{Binding Status, Converter={StaticResource EnumLoc}}" Foreground="{Binding Status, Converter={StaticResource StatusBrush}}" FontSize="13"/>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>

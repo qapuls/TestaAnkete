@@ -1,4 +1,4 @@
-﻿<UserControl x:Class="ExamDesk.Desktop.Views.TakeTestView"
+<UserControl x:Class="ExamDesk.Desktop.Views.TakeTestView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:loc="clr-namespace:ExamDesk.Desktop.Services"
@@ -20,7 +20,7 @@
                     <Image Source="pack://application:,,,/ExamDesk;component/Assets/logo.png" Width="30" Height="30"/>
                     <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
                         <TextBlock Text="{Binding Session.TestTitle}" Foreground="White" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                        <TextBlock Text="{Binding ProgressText}" Foreground="{DynamicResource Brush.SidebarTextMuted}" FontSize="12.5"/>
+                        <TextBlock Text="{Binding ProgressText}" Foreground="{DynamicResource Brush.SidebarTextMuted}" FontSize="13"/>
                     </StackPanel>
                 </StackPanel>
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
@@ -44,7 +44,7 @@
                                 </Style>
                             </TextBlock.Style>
                         </TextBlock>
-                        <TextBlock Foreground="{DynamicResource Brush.SidebarTextMuted}" FontSize="12.5" Margin="6,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Foreground="{DynamicResource Brush.SidebarTextMuted}" FontSize="13" Margin="6,0,0,0" VerticalAlignment="Center">
                             <TextBlock.Style>
                                 <Style TargetType="TextBlock">
                                     <Setter Property="Text" Value="{loc:Loc Exam.Saved}"/>

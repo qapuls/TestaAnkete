@@ -11,8 +11,26 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         RestoreSize();
-        StateChanged += (_, _) => UpdateMaximizedLayout();
+        StateChanged += (_, _) =>
+        {
+            UpdateMaximizedLayout();
+            if (WindowState == WindowState.Normal) EnsureOnScreen();
+        };
+        Loaded += (_, _) => EnsureOnScreen();
         UpdateMaximizedLayout();
+    }
+
+    /// <summary>Keeps the whole window (including the bottom buttons) inside the visible work area.</summary>
+    private void EnsureOnScreen()
+    {
+        if (WindowState != WindowState.Normal) return;
+        var work = SystemParameters.WorkArea;
+        if (Width > work.Width) Width = work.Width;
+        if (Height > work.Height) Height = work.Height;
+        if (Left + Width > work.Right) Left = work.Right - Width;
+        if (Top + Height > work.Bottom) Top = work.Bottom - Height;
+        if (Left < work.Left) Left = work.Left;
+        if (Top < work.Top) Top = work.Top;
     }
 
     private void RestoreSize()

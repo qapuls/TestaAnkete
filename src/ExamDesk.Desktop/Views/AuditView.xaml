@@ -39,6 +39,7 @@
                 </StackPanel>
                 <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Bottom">
                     <CheckBox Content="{loc:Loc Audit.OnlyFailures}" IsChecked="{Binding OnlyFailures}" Margin="0,0,14,0" VerticalAlignment="Center"/>
+                    <Button Content="{loc:Loc Common.Clear}" Command="{Binding ClearCommand}" Margin="0,0,8,0"/>
                     <Button Style="{StaticResource Btn.Primary}" Content="{loc:Loc Common.Search}" ui:Ui.Icon="&#xE721;" Command="{Binding SearchCommand}"/>
                 </StackPanel>
             </Grid>

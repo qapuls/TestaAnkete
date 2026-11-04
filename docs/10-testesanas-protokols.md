@@ -4,7 +4,7 @@
 
 ## 1. Automātiskie testi
 
-Komanda: `dotnet test --project tests/ExamDesk.Tests` — **43 testi, 43 nokārtoti, 0 kļūdu** (~20 s).
+Komanda: `dotnet test --project tests/ExamDesk.Tests` — **46 testi, 46 nokārtoti, 0 kļūdu** (~20 s).
 
 | Joma (TU 15) | Testi | Rezultāts |
 |---|---|---|
@@ -19,6 +19,7 @@ Komanda: `dotnet test --project tests/ExamDesk.Tests` — **43 testi, 43 nokārt
 | REST serveris caur `RemoteBackend` (studenta un administratora funkcijas) | `ServerTests` (2) | ✔ |
 | **Slodze: 100 vienlaicīgi studenti** | `Hundred_students_take_a_test_concurrently` | ✔ |
 | Rezerves kopijas: rotācija, atjaunošana, nederīga faila noraidīšana | `BackupTests` (1) | ✔ |
+| Pasniedzēju testi: savu testu pārvaldība, aizliegums mainīt citu testus, kopīgošana un kopēšana, DB atjaunināšana 1 → 2 | `TeacherTests` (3) | ✔ |
 
 ### Slodzes tests
 

@@ -294,6 +294,15 @@ public sealed partial class AuditViewModel : PageViewModel
         Entries.Clear();
         foreach (var e in list) Entries.Add(e);
     });
+    [RelayCommand]
+    private async Task ClearAsync()
+    {
+        Query = "";
+        Category = Categories[0];
+        From = To = null;
+        OnlyFailures = false;
+        await SearchAsync();
+    }
 }
 
 public sealed partial class SettingsViewModel : PageViewModel
@@ -427,7 +436,7 @@ public sealed partial class SettingsViewModel : PageViewModel
         {
             AppServices.Backup.Restore(path);
             Log.Info($"Database restored from {path}");
-            Dialogs.Success(L.T("Backup.Restored"));
+            Dialogs.Info(L.T("Backup.Restored"));
             App.Restart();
         }
         catch (Exception ex) { Log.Error("Restore failed", ex); Dialogs.Error(L.T("Backup.RestoreFailed") + Environment.NewLine + ex.Message); }

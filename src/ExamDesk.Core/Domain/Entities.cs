@@ -87,6 +87,8 @@ public class Test
     public int QuestionsPerAttempt { get; set; }
     public bool IsPublished { get; set; }
     public bool OpenToAllStudents { get; set; } = true;
+    /// <summary>Visible to other teachers in the shared library, who can copy it as a template.</summary>
+    public bool IsSharedTemplate { get; set; }
     public DateTime? AvailableFrom { get; set; }
     public DateTime? AvailableUntil { get; set; }
     public int Version { get; set; } = 1;

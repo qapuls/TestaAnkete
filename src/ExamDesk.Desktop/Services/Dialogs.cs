@@ -13,7 +13,12 @@ public enum DialogKind { Info, Success, Warning, Error, Question }
 public static class Dialogs
 {
     public static void Info(string message, string? title = null) => Show(DialogKind.Info, title ?? L.T("Dialog.Info"), message, L.T("Common.OK"));
-    public static void Success(string message, string? title = null) => Show(DialogKind.Success, title ?? L.T("Dialog.Done"), message, L.T("Common.OK"));
+    /// <summary>Success is confirmed with a toast; only falls back to a dialog before the main window exists.</summary>
+    public static void Success(string message, string? title = null)
+    {
+        if (Application.Current.MainWindow?.IsVisible == true && AppServices.Main is not null) AppServices.Main.ShowToast(message);
+        else Show(DialogKind.Success, title ?? L.T("Dialog.Done"), message, L.T("Common.OK"));
+    }
     public static void Error(string message, string? title = null) => Show(DialogKind.Error, title ?? L.T("Dialog.Error"), message, L.T("Common.OK"));
 
     public static bool Confirm(string message, string? title = null, string? yes = null, bool danger = false) =>

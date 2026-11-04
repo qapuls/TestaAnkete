@@ -19,8 +19,27 @@ public static class DatabaseInitializer
             await db.Database.ExecuteSqlRawAsync("PRAGMA synchronous=FULL;");
         }
         var version = await db.Settings.FirstOrDefaultAsync(s => s.Key == "Schema.Version");
-        if (version is null) db.Settings.Add(new AppSetting { Key = "Schema.Version", Value = ExamDbContext.SchemaVersion.ToString() });
+        if (version is null)
+        {
+            // Freshly created by EnsureCreated: already at the current schema.
+            db.Settings.Add(new AppSetting { Key = "Schema.Version", Value = ExamDbContext.SchemaVersion.ToString() });
+        }
+        else
+        {
+            var current = int.TryParse(version.Value, out var v) ? v : 1;
+            if (current < 2) await UpgradeTo2Async(db);
+            version.Value = ExamDbContext.SchemaVersion.ToString();
+        }
         await db.SaveChangesAsync();
+    }
+
+    /// <summary>Upgrades databases created by version 1.0 in place, keeping all data.</summary>
+    private static async Task UpgradeTo2Async(ExamDbContext db)
+    {
+        var sql = db.Database.IsSqlite()
+            ? "ALTER TABLE \"Tests\" ADD COLUMN \"IsSharedTemplate\" INTEGER NOT NULL DEFAULT 0"
+            : "ALTER TABLE \"Tests\" ADD COLUMN IF NOT EXISTS \"IsSharedTemplate\" boolean NOT NULL DEFAULT FALSE";
+        await db.Database.ExecuteSqlRawAsync(sql);
     }
 
     /// <summary>Creates the first system administrator on an empty server database.</summary>
@@ -93,6 +112,7 @@ public static class DemoSeeder
         var t1 = BuildTest("Computer Science Basics", "Hardware, software and networking fundamentals.", itCat, 20, 60, ItQuestions);
         var t2 = BuildTest("Information Security Fundamentals", "Passwords, phishing, encryption and safe behaviour online.", secCat, 15, 70, SecurityQuestions);
         t2.MaxAttempts = 3;
+        t2.IsSharedTemplate = true; // appears in the teachers' shared library
         var t3 = BuildTest("Networking Quiz (code only)", "Available only with an access code / QR code from the teacher.", itCat, 10, 50, ItQuestions.Skip(8).ToArray());
         t3.OpenToAllStudents = false;
         t3.AllowNavigation = false;

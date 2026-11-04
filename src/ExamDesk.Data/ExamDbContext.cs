@@ -9,7 +9,8 @@ namespace ExamDesk.Data;
 /// </summary>
 public class ExamDbContext : DbContext
 {
-    public const int SchemaVersion = 1;
+    /// <summary>1 = initial release; 2 = Tests.IsSharedTemplate (teachers' shared library).</summary>
+    public const int SchemaVersion = 2;
 
     public ExamDbContext(DbContextOptions<ExamDbContext> options) : base(options) { }
 

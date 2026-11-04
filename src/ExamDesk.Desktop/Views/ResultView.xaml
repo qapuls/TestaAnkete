@@ -111,7 +111,7 @@
                         </Border>
                     </UniformGrid>
 
-                    <TextBlock Style="{StaticResource Text.Muted}" Margin="0,6,0,0" FontSize="12.5">
+                    <TextBlock Style="{StaticResource Text.Muted}" Margin="0,6,0,0" FontSize="13">
                         <Run Text="{loc:Loc Result.Started}"/> <Run Text="{Binding Result.StartedAt, Converter={StaticResource LocalTime}, Mode=OneWay}"/>
                         <Run Text="  ·  "/><Run Text="{loc:Loc Result.Finished}"/> <Run Text="{Binding Result.FinishedAt, Converter={StaticResource LocalTime}, Mode=OneWay}"/>
                     </TextBlock>

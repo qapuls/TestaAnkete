@@ -21,7 +21,7 @@ public sealed partial class StaffHomeViewModel : PageViewModel
     [ObservableProperty] private DashboardDto? _stats;
 
     public string Greeting => L.F("Home.Greeting", Backend.Session?.FullName);
-    public bool CanManageTests => Backend.Session?.Role >= Core.Domain.UserRole.TestAdministrator;
+    public bool CanManageTests => Backend.Session?.Role >= Core.Domain.UserRole.Teacher;
 
     public override Task LoadAsync() => RunAsync(async () => Stats = await Backend.GetDashboardAsync());
 
@@ -51,6 +51,17 @@ public sealed partial class TestsViewModel : PageViewModel
     public ObservableCollection<TestSummaryDto> Tests { get; } = new();
     public ObservableCollection<CategoryDto> Categories { get; } = new();
 
+    /// <summary>"Mine", "Library" (shared templates) or "All" (administrators).</summary>
+    [ObservableProperty] private string _scope = Backend.Session?.Role >= Core.Domain.UserRole.TestAdministrator ? "All" : "Mine";
+
+    public bool IsAdmin => Backend.Session?.Role >= Core.Domain.UserRole.TestAdministrator;
+    public int MyCount => _all.Count(IsMine);
+    public int LibraryCount => _all.Count(t => t.IsSharedTemplate);
+
+    private bool IsMine(TestSummaryDto t) => t.OwnerId == Backend.Session?.UserId || (!IsAdmin && t.CanEdit);
+
+    partial void OnScopeChanged(string value) => ApplyFilter();
+
     partial void OnSearchChanged(string value) => ApplyFilter();
 
     partial void OnSelectedCategoryChanged(CategoryDto? value) => CategoryName = value?.Name ?? "";
@@ -58,7 +69,13 @@ public sealed partial class TestsViewModel : PageViewModel
     private void ApplyFilter()
     {
         Tests.Clear();
-        foreach (var t in _all.Where(t => string.IsNullOrWhiteSpace(Search)
+        var scoped = Scope switch
+        {
+            "Library" => _all.Where(t => t.IsSharedTemplate),
+            "Mine" => _all.Where(IsMine),
+            _ => _all
+        };
+        foreach (var t in scoped.Where(t => string.IsNullOrWhiteSpace(Search)
                                           || t.Title.Contains(Search, StringComparison.CurrentCultureIgnoreCase)
                                           || (t.CategoryName?.Contains(Search, StringComparison.CurrentCultureIgnoreCase) ?? false)))
             Tests.Add(t);
@@ -68,6 +85,8 @@ public sealed partial class TestsViewModel : PageViewModel
     {
         _all = await Backend.GetTestsAsync();
         ApplyFilter();
+        OnPropertyChanged(nameof(MyCount));
+        OnPropertyChanged(nameof(LibraryCount));
         Categories.Clear();
         foreach (var c in await Backend.GetCategoriesAsync()) Categories.Add(c);
     });
@@ -78,7 +97,18 @@ public sealed partial class TestsViewModel : PageViewModel
     private Task NewAsync() => Shell.ShowAsync(new TestEditorViewModel(0));
 
     [RelayCommand]
-    private Task EditAsync(TestSummaryDto t) => Shell.ShowAsync(new TestEditorViewModel(t.Id));
+    private Task EditAsync(TestSummaryDto? t) =>
+        t is null ? Task.CompletedTask : t.CanEdit ? Shell.ShowAsync(new TestEditorViewModel(t.Id)) : UseTemplateAsync(t);
+
+    /// <summary>Copies a shared template (or an own test) into a new draft owned by the current user and opens it.</summary>
+    [RelayCommand]
+    private async Task UseTemplateAsync(TestSummaryDto t)
+    {
+        if (!Dialogs.Confirm(L.F("Tests.UseTemplateConfirm", t.Title), L.T("Tests.UseTemplate"), L.T("Tests.UseTemplate"))) return;
+        TestDetailDto? copy = null;
+        if (await RunAsync(async () => copy = await Backend.CopyTestAsync(t.Id)))
+            await Shell.ShowAsync(new TestEditorViewModel(copy!.Id));
+    }
 
     [RelayCommand]
     private async Task DeleteAsync(TestSummaryDto t)
@@ -223,6 +253,7 @@ public sealed partial class TestEditorViewModel : PageViewModel
     [ObservableProperty] private bool _allowReview = true;
     [ObservableProperty] private bool _isPublished;
     [ObservableProperty] private bool _openToAll = true;
+    [ObservableProperty] private bool _isSharedTemplate;
     [ObservableProperty] private DateTime? _availableFromDate;
     [ObservableProperty] private string _availableFromTime = "08:00";
     [ObservableProperty] private DateTime? _availableUntilDate;
@@ -277,6 +308,7 @@ public sealed partial class TestEditorViewModel : PageViewModel
         AllowReview = t.AllowReview;
         IsPublished = t.IsPublished;
         OpenToAll = t.OpenToAllStudents;
+        IsSharedTemplate = t.IsSharedTemplate;
         AvailableFromDate = t.AvailableFrom?.ToLocalTime().Date;
         AvailableFromTime = t.AvailableFrom?.ToLocalTime().ToString("HH:mm") ?? "08:00";
         AvailableUntilDate = t.AvailableUntil?.ToLocalTime().Date;
@@ -286,6 +318,24 @@ public sealed partial class TestEditorViewModel : PageViewModel
         foreach (var q in t.Questions) Questions.Add(QuestionEditVm.From(q));
         SelectedQuestion = Questions.FirstOrDefault();
         OnPropertyChanged(nameof(QuestionsHeader));
+        _savedFingerprint = Fingerprint();
+    }
+
+    private string? _savedFingerprint = "";
+
+    /// <summary>Everything the user can edit, serialized; null when a field is currently invalid.</summary>
+    private string? Fingerprint()
+    {
+        try { return System.Text.Json.JsonSerializer.Serialize(BuildDto()); }
+        catch (FormatException) { return null; }
+    }
+
+    public override bool CanLeave()
+    {
+        var current = Fingerprint();
+        var empty = _testId == 0 && string.IsNullOrWhiteSpace(Title) && Questions.Count == 0;
+        if (empty || current == _savedFingerprint) return true;
+        return Dialogs.Confirm(L.T("Editor.UnsavedText"), L.T("Editor.UnsavedTitle"), L.T("Editor.Discard"), danger: true);
     }
 
     private void Renumber()
@@ -332,6 +382,7 @@ public sealed partial class TestEditorViewModel : PageViewModel
             AllowReview = AllowReview,
             IsPublished = IsPublished,
             OpenToAllStudents = OpenToAll,
+            IsSharedTemplate = IsSharedTemplate,
             AvailableFrom = Combine(AvailableFromDate, AvailableFromTime, L.T("Editor.AvailableFrom")),
             AvailableUntil = Combine(AvailableUntilDate, AvailableUntilTime, L.T("Editor.AvailableUntil")),
             Questions = Questions.Select(q => q.ToDto()).ToList()

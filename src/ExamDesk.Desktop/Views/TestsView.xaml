@@ -15,7 +15,22 @@
 
         <!-- Toolbar -->
         <Grid Grid.ColumnSpan="2" Margin="0,0,0,16">
-            <TextBox Width="300" HorizontalAlignment="Left" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" ui:Ui.Placeholder="{loc:Loc Common.Search}"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+                <!-- My tests / shared library / all tests -->
+                <Border Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1" CornerRadius="10" Padding="2" Margin="0,0,12,0">
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton Style="{StaticResource Segment}" GroupName="Scope" IsChecked="{Binding Scope, Converter={StaticResource StrEq}, ConverterParameter=Mine}">
+                            <TextBlock><Run Text="{loc:Loc Tests.Scope.Mine}"/> <Run Text="{Binding MyCount, Mode=OneWay}"/></TextBlock>
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource Segment}" GroupName="Scope" IsChecked="{Binding Scope, Converter={StaticResource StrEq}, ConverterParameter=Library}">
+                            <TextBlock><Run Text="{loc:Loc Tests.Scope.Library}"/> <Run Text="{Binding LibraryCount, Mode=OneWay}"/></TextBlock>
+                        </RadioButton>
+                        <RadioButton Style="{StaticResource Segment}" GroupName="Scope" Content="{loc:Loc Tests.Scope.All}"
+                                     IsChecked="{Binding Scope, Converter={StaticResource StrEq}, ConverterParameter=All}"
+                                     Visibility="{Binding IsAdmin, Converter={StaticResource BoolVis}}"/>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button Content="{loc:Loc Tests.Categories}" ui:Ui.Icon="&#xE8EC;" Command="{Binding ToggleCategoriesCommand}" Margin="0,0,8,0"/>
                 <Button Content="{loc:Loc Tests.Template}" ui:Ui.Icon="&#xE896;" Command="{Binding DownloadTemplateCommand}" Margin="0,0,8,0"/>
@@ -24,9 +39,15 @@
             </StackPanel>
         </Grid>
 
-        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="20,12">
+        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="20,14,20,12">
             <Grid>
-                <DataGrid ItemsSource="{Binding Tests}">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <TextBox Width="300" HorizontalAlignment="Left" Margin="0,0,0,6" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}"
+                         ui:Ui.Placeholder="{loc:Loc Common.Search}"/>
+                <DataGrid Grid.Row="1" ItemsSource="{Binding Tests}">
                     <DataGrid.InputBindings>
                         <MouseBinding Gesture="LeftDoubleClick" Command="{Binding EditCommand}"
                                       CommandParameter="{Binding SelectedItem, RelativeSource={RelativeSource AncestorType=DataGrid}}"/>
@@ -36,22 +57,46 @@
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}"/>
-                                        <TextBlock Text="{Binding CategoryName}" FontSize="12" Foreground="{DynamicResource Brush.TextMuted}"/>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}"/>
+                                            <Border Grid.Column="1" Style="{StaticResource Chip}" Margin="8,0,0,0" Padding="7,1" Visibility="{Binding IsSharedTemplate, Converter={StaticResource BoolVis}}">
+                                                <TextBlock Text="{loc:Loc Tests.Shared}" Style="{StaticResource Chip.Text}" FontSize="11"/>
+                                            </Border>
+                                        </Grid>
+                                        <TextBlock FontSize="12" Foreground="{DynamicResource Brush.TextMuted}" TextTrimming="CharacterEllipsis">
+                                            <TextBlock.Text>
+                                                <MultiBinding Converter="{StaticResource LocFmt}">
+                                                    <Binding Source="{x:Static loc:Localizer.Instance}" Path="[Tests.Subline]"/>
+                                                    <Binding Path="CategoryName" TargetNullValue="—"/>
+                                                    <Binding Path="PassThresholdPercent" Converter="{StaticResource Pct}"/>
+                                                    <Binding Path="AttemptCount"/>
+                                                </MultiBinding>
+                                            </TextBlock.Text>
+                                        </TextBlock>
                                     </StackPanel>
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="{loc:Loc Tests.Col.Questions}" Binding="{Binding QuestionCount}" Width="80"/>
-                        <DataGridTextColumn Header="{loc:Loc Tests.Col.Time}" Binding="{Binding TimeLimitMinutes}" Width="70"/>
-                        <DataGridTextColumn Header="{loc:Loc Tests.Col.Pass}" Binding="{Binding PassThresholdPercent, Converter={StaticResource Pct}}" Width="75"/>
-                        <DataGridTemplateColumn Header="{loc:Loc Tests.Col.Status}" Width="125" SortMemberPath="IsPublished">
+                        <DataGridTextColumn Header="{loc:Loc Tests.Col.Questions}" Binding="{Binding QuestionCount}" Width="95"/>
+                        <DataGridTextColumn Header="{loc:Loc Tests.Col.Time}" Binding="{Binding TimeLimitMinutes}" Width="85"/>
+                        <DataGridTemplateColumn Header="{loc:Loc Tests.Col.Status}" Width="150" SortMemberPath="IsPublished">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
-                                    <Border x:Name="B" CornerRadius="10" Padding="8,2" HorizontalAlignment="Left" Background="{DynamicResource Brush.SurfaceAlt}">
-                                        <TextBlock x:Name="T" Text="{loc:Loc Tests.Draft}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Brush.TextMuted}"/>
-                                    </Border>
+                                    <StackPanel VerticalAlignment="Center">
+                                        <Border x:Name="B" CornerRadius="10" Padding="8,2" HorizontalAlignment="Left" Background="{DynamicResource Brush.SurfaceAlt}">
+                                            <TextBlock x:Name="T" Text="{loc:Loc Tests.Draft}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Brush.TextMuted}"/>
+                                        </Border>
+                                        <TextBlock x:Name="A" Text="{loc:Loc Tests.CodeOnly}" FontSize="11" Margin="2,2,0,0" Foreground="{DynamicResource Brush.Warning}"/>
+                                    </StackPanel>
                                     <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding OpenToAllStudents}" Value="True">
+                                            <Setter TargetName="A" Property="Text" Value="{loc:Loc Tests.OpenAll}"/>
+                                            <Setter TargetName="A" Property="Foreground" Value="{DynamicResource Brush.TextMuted}"/>
+                                        </DataTrigger>
                                         <DataTrigger Binding="{Binding IsPublished}" Value="True">
                                             <Setter TargetName="B" Property="Background" Value="{DynamicResource Brush.SuccessSoft}"/>
                                             <Setter TargetName="T" Property="Text" Value="{loc:Loc Tests.Published}"/>
@@ -61,29 +106,19 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="{loc:Loc Tests.Col.Access}" Width="140">
-                            <DataGridTemplateColumn.CellTemplate>
-                                <DataTemplate>
-                                    <TextBlock x:Name="A" Text="{loc:Loc Tests.CodeOnly}" Foreground="{DynamicResource Brush.Warning}" FontSize="12.5" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
-                                    <DataTemplate.Triggers>
-                                        <DataTrigger Binding="{Binding OpenToAllStudents}" Value="True">
-                                            <Setter TargetName="A" Property="Text" Value="{loc:Loc Tests.OpenAll}"/>
-                                            <Setter TargetName="A" Property="Foreground" Value="{DynamicResource Brush.TextMuted}"/>
-                                        </DataTrigger>
-                                    </DataTemplate.Triggers>
-                                </DataTemplate>
-                            </DataGridTemplateColumn.CellTemplate>
-                        </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="{loc:Loc Tests.Col.Attempts}" Binding="{Binding AttemptCount}" Width="80"/>
+                        <DataGridTextColumn Header="{loc:Loc Tests.Col.Author}" Binding="{Binding OwnerName}" Width="170"/>
                         
                         <DataGridTextColumn Header="{loc:Loc Tests.Col.Updated}" Binding="{Binding UpdatedAt, Converter={StaticResource LocalTime}, ConverterParameter=date}" Width="100" SortMemberPath="UpdatedAt"/>
-                        <DataGridTemplateColumn Width="96">
+                        <DataGridTemplateColumn Width="120">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal">
-                                        <Button Style="{StaticResource Btn.Icon}" ui:Ui.Icon="&#xE70F;" ToolTip="{loc:Loc Common.Edit}"
+                                        <Button Style="{StaticResource Btn.Icon}" ui:Ui.Icon="&#xE70F;" ToolTip="{loc:Loc Common.Edit}" Visibility="{Binding CanEdit, Converter={StaticResource BoolVis}}"
                                                 Command="{Binding DataContext.EditCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
+                                        <Button Style="{StaticResource Btn.Icon}" ui:Ui.Icon="&#xE8C8;" ToolTip="{loc:Loc Tests.UseTemplate}"
+                                                Command="{Binding DataContext.UseTemplateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
                                         <Button Style="{StaticResource Btn.Icon}" ui:Ui.Icon="&#xE74D;" ToolTip="{loc:Loc Common.Delete}" Foreground="{DynamicResource Brush.Danger}"
+                                                Visibility="{Binding CanEdit, Converter={StaticResource BoolVis}}"
                                                 Command="{Binding DataContext.DeleteCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
                                     </StackPanel>
                                 </DataTemplate>
@@ -91,7 +126,7 @@
                         </DataGridTemplateColumn>
                     </DataGrid.Columns>
                 </DataGrid>
-                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="{Binding Tests.Count, Converter={StaticResource HasVis}, ConverterParameter=invert}">
+                <StackPanel Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="{Binding Tests.Count, Converter={StaticResource HasVis}, ConverterParameter=invert}">
                     <TextBlock Text="&#xE7BE;" Style="{StaticResource Icon}" FontSize="32" Foreground="{DynamicResource Brush.TextMuted}"/>
                     <TextBlock Text="{loc:Loc Tests.Empty}" Style="{StaticResource Text.Muted}" Margin="0,10,0,0"/>
                 </StackPanel>
@@ -130,6 +165,7 @@
                                     </TextBlock>
                                 </StackPanel>
                                 <Button HorizontalAlignment="Right" Style="{StaticResource Btn.Icon}" ui:Ui.Icon="&#xE74D;" Foreground="{DynamicResource Brush.Danger}"
+                                        Visibility="{Binding DataContext.IsAdmin, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolVis}}"
                                         Command="{Binding DataContext.DeleteCategoryCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
                             </Grid>
                         </DataTemplate>

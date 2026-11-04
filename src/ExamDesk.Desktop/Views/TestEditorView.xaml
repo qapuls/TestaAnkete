@@ -116,6 +116,8 @@
                                     <CheckBox Style="{StaticResource Switch}" Content="{loc:Loc Editor.ShuffleAnswers}" IsChecked="{Binding ShuffleAnswers}" Margin="0,8,0,8"/>
                                     <CheckBox Style="{StaticResource Switch}" Content="{loc:Loc Editor.AllowNavigation}" IsChecked="{Binding AllowNavigation}" Margin="0,8,32,8"/>
                                     <CheckBox Style="{StaticResource Switch}" Content="{loc:Loc Editor.AllowReview}" IsChecked="{Binding AllowReview}" Margin="0,8,0,8"/>
+                                    <CheckBox Style="{StaticResource Switch}" Content="{loc:Loc Editor.SharedTemplate}" IsChecked="{Binding IsSharedTemplate}" Margin="0,8,32,8"
+                                              ToolTip="{loc:Loc Editor.SharedTemplateHint}"/>
                                 </UniformGrid>
                             </Border>
                             <TextBlock Grid.Row="5" Grid.ColumnSpan="3" Text="{loc:Loc Editor.OpenToAllHint}" Style="{StaticResource Hint}" Margin="0,10,0,0"/>
@@ -128,7 +130,7 @@
             <TabItem Header="{Binding QuestionsHeader}">
                 <Grid>
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="340"/>
+                        <ColumnDefinition Width="380"/>
                         <ColumnDefinition Width="16"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
@@ -144,14 +146,14 @@
                                     <Button Style="{StaticResource Btn.Icon}" ui:Ui.Icon="&#xE74D;" ToolTip="{loc:Loc Common.Delete}" Foreground="{DynamicResource Brush.Danger}"
                                             Command="{Binding DeleteQuestionCommand}"/>
                                 </WrapPanel>
-                                <WrapPanel>
-                                    <Button Style="{StaticResource Btn.Soft}" Content="{loc:Loc Editor.ImportMerge}" ui:Ui.Icon="&#xE898;" Padding="10,6" FontSize="12.5"
-                                            Command="{Binding ImportCommand}" CommandParameter="Merge" Margin="0,0,6,6"/>
-                                    <Button Style="{StaticResource Btn.Soft}" Content="{loc:Loc Editor.ImportReplace}" Padding="10,6" FontSize="12.5"
-                                            Command="{Binding ImportCommand}" CommandParameter="Replace" Margin="0,0,6,6"/>
-                                    <Button Style="{StaticResource Btn.Soft}" Content="{loc:Loc Editor.Export}" ui:Ui.Icon="&#xE896;" Padding="10,6" FontSize="12.5"
-                                            Command="{Binding ExportQuestionsCommand}" Margin="0,0,6,6"/>
-                                </WrapPanel>
+                                <UniformGrid Columns="3" Margin="0,2,0,0">
+                                    <Button Style="{StaticResource Btn.Soft}" Content="{loc:Loc Editor.ImportMerge}" Padding="6,7" FontSize="12" Margin="0,0,4,0"
+                                            ToolTip="{loc:Loc Import.MergeInfo}" Command="{Binding ImportCommand}" CommandParameter="Merge"/>
+                                    <Button Style="{StaticResource Btn.Soft}" Content="{loc:Loc Editor.ImportReplace}" Padding="6,7" FontSize="12" Margin="2,0"
+                                            ToolTip="{loc:Loc Import.ReplaceInfo}" Command="{Binding ImportCommand}" CommandParameter="Replace"/>
+                                    <Button Style="{StaticResource Btn.Soft}" Content="{loc:Loc Editor.Export}" ui:Ui.Icon="&#xE896;" Padding="6,7" FontSize="12" Margin="4,0,0,0"
+                                            Command="{Binding ExportQuestionsCommand}"/>
+                                </UniformGrid>
                             </StackPanel>
                             <ListBox Style="{StaticResource List.Plain}" ItemsSource="{Binding Questions}" SelectedItem="{Binding SelectedQuestion}">
                                 <ListBox.ItemTemplate>
@@ -163,11 +165,11 @@
                                             </Grid.ColumnDefinitions>
                                             <TextBlock Text="{Binding Number}" Foreground="{DynamicResource Brush.TextMuted}" FontWeight="SemiBold"/>
                                             <StackPanel Grid.Column="1">
-                                                <TextBlock Text="{Binding Preview}" TextTrimming="CharacterEllipsis" FontSize="13.5"/>
+                                                <TextBlock Text="{Binding Preview}" TextTrimming="CharacterEllipsis" FontSize="14"/>
                                                 <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
-                                                    <TextBlock Text="{Binding ExternalId}" FontSize="11.5" Foreground="{DynamicResource Brush.TextMuted}"/>
-                                                    <TextBlock Text="{Binding Category}" FontSize="11.5" Foreground="{DynamicResource Brush.TextMuted}" Margin="8,0,0,0"/>
-                                                    <TextBlock Text="{loc:Loc Editor.MultipleBadge}" FontSize="11.5" Foreground="{DynamicResource Brush.AccentText}" Margin="6,0,0,0"
+                                                    <TextBlock Text="{Binding ExternalId}" FontSize="12" Foreground="{DynamicResource Brush.TextMuted}"/>
+                                                    <TextBlock Text="{Binding Category}" FontSize="12" Foreground="{DynamicResource Brush.TextMuted}" Margin="8,0,0,0"/>
+                                                    <TextBlock Text="{loc:Loc Editor.MultipleBadge}" FontSize="12" Foreground="{DynamicResource Brush.AccentText}" Margin="6,0,0,0"
                                                                FontWeight="SemiBold" Visibility="{Binding IsMultiple, Converter={StaticResource BoolVis}}"/>
                                                 </StackPanel>
                                             </StackPanel>
@@ -278,7 +280,7 @@
                                     <TextBlock HorizontalAlignment="Center" Style="{StaticResource Text.Muted}" FontSize="12">
                                         <Run Text="{loc:Loc Access.ValidUntil}"/> <Run Text="{Binding CurrentCode.ValidUntil, Converter={StaticResource LocalTime}, Mode=OneWay}"/>
                                     </TextBlock>
-                                    <TextBlock Text="{Binding CurrentCode.JoinUri}" HorizontalAlignment="Center" Style="{StaticResource Text.Muted}" FontSize="11.5" Margin="0,2,0,0"/>
+                                    <TextBlock Text="{Binding CurrentCode.JoinUri}" HorizontalAlignment="Center" Style="{StaticResource Text.Muted}" FontSize="12" Margin="0,2,0,0"/>
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,14,0,0">
                                         <Button Content="{loc:Loc Access.Copy}" ui:Ui.Icon="&#xE8C8;" Command="{Binding CopyCodeCommand}" Margin="0,0,8,0"/>
                                         <Button Content="{loc:Loc Access.SaveQr}" ui:Ui.Icon="&#xE74E;" Command="{Binding SaveQrCommand}"/>

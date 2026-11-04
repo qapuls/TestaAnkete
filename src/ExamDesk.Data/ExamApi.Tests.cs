@@ -1,4 +1,4 @@
-﻿using System.Text.Json;
+using System.Text.Json;
 using ExamDesk.Core.Contracts;
 using ExamDesk.Core.Domain;
 using ExamDesk.Core.Excel;
@@ -29,7 +29,7 @@ public sealed partial class ExamApi
     public async Task<CategoryDto> SaveCategoryAsync(CallContext ctx, CategoryDto dto)
     {
         await using var db = await OpenAsync();
-        var admin = await AuthorizeAsync(db, ctx, UserRole.TestAdministrator);
+        var admin = await AuthorizeAsync(db, ctx, UserRole.Teacher);
         var name = (dto.Name ?? "").Trim();
         if (name.Length is 0 or > 100) throw Validation("Name");
         if (await db.Categories.AnyAsync(c => c.Name == name && c.Id != dto.Id)) throw new ApiException(ApiErrorCode.Conflict, "Name");
@@ -59,10 +59,15 @@ public sealed partial class ExamApi
     public async Task<List<TestSummaryDto>> GetTestsAsync(CallContext ctx)
     {
         await using var db = await OpenAsync();
-        await AuthorizeAsync(db, ctx, UserRole.Teacher);
+        var user = await AuthorizeAsync(db, ctx, UserRole.Teacher);
+        var manageAll = user.Role >= UserRole.TestAdministrator;
         return await db.Tests.AsNoTracking().Where(t => !t.IsDeleted).OrderBy(t => t.Title)
             .Select(t => new TestSummaryDto
             {
+                OwnerId = t.CreatedById,
+                OwnerName = db.Users.Where(u => u.Id == t.CreatedById).Select(u => u.FullName).FirstOrDefault(),
+                IsSharedTemplate = t.IsSharedTemplate,
+                CanEdit = manageAll || t.CreatedById == user.Id,
                 Id = t.Id,
                 Title = t.Title,
                 Description = t.Description,
@@ -83,10 +88,72 @@ public sealed partial class ExamApi
     public async Task<TestDetailDto> GetTestAsync(CallContext ctx, int id)
     {
         await using var db = await OpenAsync();
-        await AuthorizeAsync(db, ctx, UserRole.TestAdministrator);
+        var user = await AuthorizeAsync(db, ctx, UserRole.Teacher);
         var test = await LoadTestAsync(db, id, tracking: false);
+        EnsureCanEdit(user, test);
         return ToDetail(test);
     }
+
+    /// <summary>Teachers manage their own tests; test and system administrators manage all tests.</summary>
+    private static bool CanEdit(User user, Test test) => user.Role >= UserRole.TestAdministrator || test.CreatedById == user.Id;
+
+    private static void EnsureCanEdit(User user, Test test)
+    {
+        if (!CanEdit(user, test)) throw new ApiException(ApiErrorCode.Forbidden, "NotOwner");
+    }
+
+    private static async Task<Test> LoadEditableAsync(ExamDbContext db, User user, int id)
+    {
+        var test = await db.Tests.FirstOrDefaultAsync(t => t.Id == id && !t.IsDeleted) ?? throw new ApiException(ApiErrorCode.NotFound);
+        EnsureCanEdit(user, test);
+        return test;
+    }
+
+    /// <summary>
+    /// Creates an independent, unpublished copy owned by the caller. Allowed for own tests, for tests shared as templates
+    /// in the teachers' library, and for administrators.
+    /// </summary>
+    public async Task<TestDetailDto> CopyTestAsync(CallContext ctx, int id)
+    {
+        await using var db = await OpenAsync();
+        var user = await AuthorizeAsync(db, ctx, UserRole.Teacher);
+        var source = await LoadTestAsync(db, id, tracking: false);
+        if (!CanEdit(user, source) && !source.IsSharedTemplate) throw new ApiException(ApiErrorCode.Forbidden, "NotShared");
+
+        var now = Now;
+        var copy = new Test
+        {
+            Title = Truncate($"{source.Title} ({CopySuffix})", 200)!,
+            Description = source.Description,
+            CategoryId = source.CategoryId,
+            TimeLimitMinutes = source.TimeLimitMinutes,
+            PassThresholdPercent = source.PassThresholdPercent,
+            ShuffleQuestions = source.ShuffleQuestions,
+            ShuffleAnswers = source.ShuffleAnswers,
+            AllowNavigation = source.AllowNavigation,
+            AllowReview = source.AllowReview,
+            MaxAttempts = source.MaxAttempts,
+            QuestionsPerAttempt = source.QuestionsPerAttempt,
+            OpenToAllStudents = source.OpenToAllStudents,
+            IsPublished = false,
+            IsSharedTemplate = false,
+            CreatedAt = now,
+            UpdatedAt = now,
+            CreatedById = user.Id,
+            Version = 1,
+            Questions = source.Questions.OrderBy(q => q.OrderIndex).Select(Clone).ToList()
+        };
+        for (var i = 0; i < copy.Questions.Count; i++) copy.Questions[i].OrderIndex = i;
+        db.Tests.Add(copy);
+        await db.SaveChangesAsync();
+        AddVersionSnapshot(db, copy, user);
+        Audit(db, AuditCategory.Content, "TestCopied", user, $"#{source.Id} \"{source.Title}\" -> #{copy.Id}", true, ctx);
+        await db.SaveChangesAsync();
+        return ToDetail(copy);
+    }
+
+    /// <summary>Language-neutral marker added to the title of a copied test.</summary>
+    public const string CopySuffix = "copy";
 
     private static async Task<Test> LoadTestAsync(ExamDbContext db, int id, bool tracking = true)
     {
@@ -111,6 +178,7 @@ public sealed partial class ExamApi
         QuestionsPerAttempt = t.QuestionsPerAttempt,
         IsPublished = t.IsPublished,
         OpenToAllStudents = t.OpenToAllStudents,
+        IsSharedTemplate = t.IsSharedTemplate,
         AvailableFrom = t.AvailableFrom,
         AvailableUntil = t.AvailableUntil,
         Version = t.Version,
@@ -130,7 +198,7 @@ public sealed partial class ExamApi
     {
         ValidateTest(dto);
         await using var db = await OpenAsync();
-        var admin = await AuthorizeAsync(db, ctx, UserRole.TestAdministrator);
+        var admin = await AuthorizeAsync(db, ctx, UserRole.Teacher);
         if (dto.CategoryId is { } catId && !await db.Categories.AnyAsync(c => c.Id == catId)) throw Validation("Category");
 
         var now = Now;
@@ -141,7 +209,11 @@ public sealed partial class ExamApi
             test = new Test { CreatedAt = now, CreatedById = admin.Id, Version = 0 };
             db.Tests.Add(test);
         }
-        else test = await LoadTestAsync(db, dto.Id);
+        else
+        {
+            test = await LoadTestAsync(db, dto.Id);
+            EnsureCanEdit(admin, test);
+        }
 
         var before = isNew ? null : ContentFingerprint(ToDetail(test));
         test.Title = dto.Title.Trim();
@@ -155,6 +227,7 @@ public sealed partial class ExamApi
         test.AllowReview = dto.AllowReview;
         test.MaxAttempts = dto.MaxAttempts;
         test.QuestionsPerAttempt = dto.QuestionsPerAttempt;
+        test.IsSharedTemplate = dto.IsSharedTemplate;
         test.IsPublished = dto.IsPublished;
         test.OpenToAllStudents = dto.OpenToAllStudents;
         test.AvailableFrom = AsUtc(dto.AvailableFrom);
@@ -245,8 +318,8 @@ public sealed partial class ExamApi
     public async Task DeleteTestAsync(CallContext ctx, int id)
     {
         await using var db = await OpenAsync();
-        var admin = await AuthorizeAsync(db, ctx, UserRole.TestAdministrator);
-        var test = await db.Tests.FirstOrDefaultAsync(t => t.Id == id && !t.IsDeleted) ?? throw new ApiException(ApiErrorCode.NotFound);
+        var admin = await AuthorizeAsync(db, ctx, UserRole.Teacher);
+        var test = await LoadEditableAsync(db, admin, id);
         // Soft delete: results and version history stay intact.
         test.IsDeleted = true;
         test.IsPublished = false;
@@ -259,7 +332,8 @@ public sealed partial class ExamApi
     public async Task<List<TestVersionDto>> GetTestVersionsAsync(CallContext ctx, int testId)
     {
         await using var db = await OpenAsync();
-        await AuthorizeAsync(db, ctx, UserRole.TestAdministrator);
+        var user = await AuthorizeAsync(db, ctx, UserRole.Teacher);
+        await LoadEditableAsync(db, user, testId);
         var versions = await db.TestVersions.AsNoTracking().Where(v => v.TestId == testId).OrderByDescending(v => v.Version).ToListAsync();
         return versions.Select(v => new TestVersionDto
         {
@@ -275,7 +349,7 @@ public sealed partial class ExamApi
     public async Task<ImportReportDto> ImportQuestionsAsync(CallContext ctx, ImportRequest request)
     {
         await using var db = await OpenAsync();
-        var admin = await AuthorizeAsync(db, ctx, UserRole.TestAdministrator);
+        var admin = await AuthorizeAsync(db, ctx, UserRole.Teacher);
         if (request.Content.Length is 0 or > 20 * 1024 * 1024) throw Validation("File");
 
         var parsed = new QuestionExcelImporter().Parse(new MemoryStream(request.Content));
@@ -284,6 +358,7 @@ public sealed partial class ExamApi
         report.Warnings.AddRange(parsed.Warnings);
 
         var test = await LoadTestAsync(db, request.TestId);
+        EnsureCanEdit(admin, test);
         var existing = test.Questions.ToDictionary(q => q.ExternalId, StringComparer.OrdinalIgnoreCase);
         var incomingIds = parsed.Questions.Select(q => q.ExternalId).ToHashSet(StringComparer.OrdinalIgnoreCase);
         report.Updated = parsed.Questions.Count(q => existing.ContainsKey(q.ExternalId));
@@ -344,10 +419,10 @@ public sealed partial class ExamApi
     public async Task<AccessCodeDto> CreateAccessCodeAsync(CallContext ctx, AccessCodeRequest request)
     {
         await using var db = await OpenAsync();
-        var admin = await AuthorizeAsync(db, ctx, UserRole.TestAdministrator);
+        var admin = await AuthorizeAsync(db, ctx, UserRole.Teacher);
         if (request.ValidMinutes is < 1 or > 60 * 24 * 30) throw Validation("ValidMinutes");
         if (request.MaxUses is < 0 or > 100000) throw Validation("MaxUses");
-        var test = await db.Tests.FirstOrDefaultAsync(t => t.Id == request.TestId && !t.IsDeleted) ?? throw new ApiException(ApiErrorCode.NotFound);
+        var test = await LoadEditableAsync(db, admin, request.TestId);
 
         string code;
         do code = Tokens.NewAccessCode();
@@ -371,7 +446,8 @@ public sealed partial class ExamApi
     public async Task<List<AccessCodeDto>> GetAccessCodesAsync(CallContext ctx, int testId)
     {
         await using var db = await OpenAsync();
-        await AuthorizeAsync(db, ctx, UserRole.TestAdministrator);
+        var user = await AuthorizeAsync(db, ctx, UserRole.Teacher);
+        await LoadEditableAsync(db, user, testId);
         var codes = await db.AccessCodes.AsNoTracking().Include(c => c.Test).Where(c => c.TestId == testId)
             .OrderByDescending(c => c.CreatedAt).ToListAsync();
         return codes.Select(c => ToDto(c, c.Test?.Title ?? "")).ToList();
@@ -380,8 +456,9 @@ public sealed partial class ExamApi
     public async Task RevokeAccessCodeAsync(CallContext ctx, int id)
     {
         await using var db = await OpenAsync();
-        var admin = await AuthorizeAsync(db, ctx, UserRole.TestAdministrator);
+        var admin = await AuthorizeAsync(db, ctx, UserRole.Teacher);
         var code = await db.AccessCodes.FirstOrDefaultAsync(c => c.Id == id) ?? throw new ApiException(ApiErrorCode.NotFound);
+        await LoadEditableAsync(db, admin, code.TestId);
         code.IsRevoked = true;
         Audit(db, AuditCategory.Content, "AccessCodeRevoked", admin, $"Test #{code.TestId}", true, ctx);
         await db.SaveChangesAsync();

@@ -23,7 +23,7 @@
                     <Image Source="pack://application:,,,/ExamDesk;component/Assets/logo.png" Width="34" Height="34"/>
                     <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
                         <TextBlock Text="ExamDesk" Foreground="White" FontSize="17" FontWeight="SemiBold"/>
-                        <TextBlock Text="{Binding ModeName}" Foreground="{DynamicResource Brush.SidebarTextMuted}" FontSize="11.5"/>
+                        <TextBlock Text="{Binding ModeName}" Foreground="{DynamicResource Brush.SidebarTextMuted}" FontSize="12"/>
                     </StackPanel>
                 </StackPanel>
 
@@ -31,7 +31,9 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
                             <RadioButton Style="{StaticResource Btn.Nav}" GroupName="Nav" ui:Ui.Icon="{Binding Icon}"
-                                         IsChecked="{Binding IsSelected, Mode=TwoWay}">
+                                         IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                         Command="{Binding DataContext.ReselectCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                         CommandParameter="{Binding}">
                                 <TextBlock Text="{Binding Label}"/>
                             </RadioButton>
                         </DataTemplate>
@@ -52,7 +54,7 @@
                         </Border>
                         <StackPanel Grid.Column="1" Margin="10,0,6,0" VerticalAlignment="Center">
                             <TextBlock Text="{Binding User.FullName}" Foreground="White" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-                            <TextBlock Text="{Binding RoleName}" Foreground="{DynamicResource Brush.SidebarTextMuted}" FontSize="11.5" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="{Binding RoleName}" Foreground="{DynamicResource Brush.SidebarTextMuted}" FontSize="12" TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
                         <Button Grid.Column="2" Style="{StaticResource Btn.Icon}" ui:Ui.Icon="&#xE7E8;" Foreground="{DynamicResource Brush.SidebarTextMuted}"
                                 ui:Ui.HoverBackground="{DynamicResource Brush.SidebarActive}" ToolTip="{loc:Loc Shell.Logout}"

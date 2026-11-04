@@ -21,15 +21,15 @@
                             <UniformGrid Columns="3" HorizontalAlignment="Left">
                                 <StackPanel Margin="0,0,36,0">
                                     <TextBlock Text="{Binding Tests.Count}" Foreground="White" FontSize="26" FontWeight="SemiBold"/>
-                                    <TextBlock Text="{loc:Loc Home.Available}" Foreground="#C7D2FE" FontSize="12.5"/>
+                                    <TextBlock Text="{loc:Loc Home.Available}" Foreground="#C7D2FE" FontSize="13"/>
                                 </StackPanel>
                                 <StackPanel Margin="0,0,36,0">
                                     <TextBlock Text="{Binding Stats.AttemptsLast7Days, FallbackValue=0}" Foreground="White" FontSize="26" FontWeight="SemiBold"/>
-                                    <TextBlock Text="{loc:Loc Home.AttemptsWeek}" Foreground="#C7D2FE" FontSize="12.5"/>
+                                    <TextBlock Text="{loc:Loc Home.AttemptsWeek}" Foreground="#C7D2FE" FontSize="13"/>
                                 </StackPanel>
                                 <StackPanel>
                                     <TextBlock Text="{Binding Stats.AveragePercent, Converter={StaticResource Pct}, FallbackValue=—}" Foreground="White" FontSize="26" FontWeight="SemiBold"/>
-                                    <TextBlock Text="{loc:Loc Home.Average}" Foreground="#C7D2FE" FontSize="12.5"/>
+                                    <TextBlock Text="{loc:Loc Home.Average}" Foreground="#C7D2FE" FontSize="13"/>
                                 </StackPanel>
                             </UniformGrid>
                         </StackPanel>
@@ -121,7 +121,7 @@
                                     </StackPanel>
                                 </UniformGrid>
                                 <Grid Grid.Row="4">
-                                    <TextBlock Style="{StaticResource Text.Muted}" VerticalAlignment="Center" FontSize="12.5">
+                                    <TextBlock Style="{StaticResource Text.Muted}" VerticalAlignment="Center" FontSize="13">
                                         <TextBlock.Text>
                                             <MultiBinding Converter="{StaticResource LocFmt}">
                                                 <Binding Source="{x:Static loc:Localizer.Instance}" Path="[Home.AttemptsUsed]"/>

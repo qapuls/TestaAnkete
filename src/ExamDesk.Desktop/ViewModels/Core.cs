@@ -53,6 +53,26 @@ public sealed partial class MainViewModel : ViewModelBase
 {
     [ObservableProperty] private object? _current;
     [ObservableProperty] private string? _pendingAccessCode;
+    [ObservableProperty] private string? _toast;
+
+    private System.Windows.Threading.DispatcherTimer? _toastTimer;
+
+    /// <summary>Short, non-blocking confirmation at the bottom of the window (replaces "Done" dialogs).</summary>
+    public void ShowToast(string message)
+    {
+        Toast = message;
+        _toastTimer ??= new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+        _toastTimer.Stop();
+        _toastTimer.Tick -= HideToast;
+        _toastTimer.Tick += HideToast;
+        _toastTimer.Start();
+    }
+
+    private void HideToast(object? sender, EventArgs e)
+    {
+        _toastTimer?.Stop();
+        Toast = null;
+    }
 
     public MainViewModel()
     {

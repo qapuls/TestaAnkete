@@ -13,6 +13,9 @@ public abstract class PageViewModel : ViewModelBase
     public virtual string? SubtitleKey => null;
     /// <summary>Navigation entry that stays highlighted while this page is open.</summary>
     public virtual string? NavKey => null;
+
+    /// <summary>Asked before navigating away; return false to stay (e.g. unsaved changes).</summary>
+    public virtual bool CanLeave() => true;
 }
 
 public sealed partial class NavItem : ObservableObject
@@ -60,7 +63,7 @@ public sealed partial class ShellViewModel : ViewModelBase
         else
         {
             Items.Add(new NavItem("Nav.Dashboard", "\uE80F", () => new StaffHomeViewModel()));
-            if (role >= UserRole.TestAdministrator) Items.Add(new NavItem("Nav.Tests", "\uE7BE", () => new TestsViewModel()));
+            Items.Add(new NavItem("Nav.Tests", "\uE7BE", () => new TestsViewModel()));
             Items.Add(new NavItem("Nav.Results", "\uE9D2", () => new ResultsViewModel()));
             if (role >= UserRole.SystemAdministrator)
             {
@@ -101,13 +104,46 @@ public sealed partial class ShellViewModel : ViewModelBase
         }
     }
 
+    private long _lastActivation;
+
     [RelayCommand]
-    private Task NavigateAsync(NavItem item) => ShowAsync(item.Factory());
+    private Task NavigateAsync(NavItem item)
+    {
+        _lastActivation = Environment.TickCount64;
+        return ShowAsync(item.Factory());
+    }
+
+    /// <summary>
+    /// Click on the already highlighted entry (e.g. "Tests" while editing a test) returns to that section's main page.
+    /// Ignored right after a selection change, which has already navigated for the same click.
+    /// </summary>
+    [RelayCommand]
+    private Task ReselectAsync(NavItem item)
+    {
+        if (Environment.TickCount64 - _lastActivation < 400) return Task.CompletedTask;
+        var target = item.Factory();
+        return Page?.GetType() == target.GetType() ? Task.CompletedTask : NavigateAsync(item);
+    }
 
     public async Task ShowAsync(PageViewModel page)
     {
-        if (Page is TakeTestViewModel { IsFinished: false }) return; // never leave a running test via navigation
+        if (Page is TakeTestViewModel { IsFinished: false } || (Page is not null && Page != page && !Page.CanLeave()))
+        {
+            // Stay on the current page; undo the highlight of the clicked menu entry.
+            if (Page is not null) Highlight(Page);
+            return;
+        }
         Page = page;
+        Highlight(page);
+        page.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(TakeTestViewModel.IsFinished)) OnPropertyChanged(nameof(IsExamMode));
+        };
+        await page.LoadAsync();
+    }
+
+    private void Highlight(PageViewModel page)
+    {
         var key = page.NavKey ?? Items.FirstOrDefault(i => i.Factory().GetType() == page.GetType())?.Key;
         foreach (var i in Items)
         {
@@ -115,11 +151,6 @@ public sealed partial class ShellViewModel : ViewModelBase
             i.IsSelected = i.Key == key;
             i.Silent = false;
         }
-        page.PropertyChanged += (_, e) =>
-        {
-            if (e.PropertyName == nameof(TakeTestViewModel.IsFinished)) OnPropertyChanged(nameof(IsExamMode));
-        };
-        await page.LoadAsync();
     }
 
     public Task GoHomeAsync() => NavigateAsync(Items[0]);

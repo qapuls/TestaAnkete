@@ -121,3 +121,28 @@ public sealed class ScoreRing : Grid
         _arc.Data = new PathGeometry(new[] { figure });
     }
 }
+
+/// <summary>Lets a DatePicker show a clear (×) button while it has a date.</summary>
+public static class DatePickerHelper
+{
+    public static readonly DependencyProperty HasDateProperty = DependencyProperty.RegisterAttached(
+        "HasDate", typeof(bool), typeof(DatePickerHelper), new FrameworkPropertyMetadata(false));
+    public static bool GetHasDate(DependencyObject d) => (bool)d.GetValue(HasDateProperty);
+    public static void SetHasDate(DependencyObject d, bool v) => d.SetValue(HasDateProperty, v);
+
+    public static readonly System.Windows.Input.ICommand ClearCommand =
+        new CommunityToolkit.Mvvm.Input.RelayCommand<DatePicker>(p => { if (p is not null) p.SelectedDate = null; });
+
+    static DatePickerHelper()
+    {
+        EventManager.RegisterClassHandler(typeof(DatePicker), DatePicker.SelectedDateChangedEvent,
+            new EventHandler<SelectionChangedEventArgs>((s, _) => Update((DatePicker)s)));
+        EventManager.RegisterClassHandler(typeof(DatePicker), FrameworkElement.LoadedEvent,
+            new RoutedEventHandler((s, _) => Update((DatePicker)s)));
+    }
+
+    /// <summary>Forces the static registration; called once at start-up.</summary>
+    public static void Init() { }
+
+    private static void Update(DatePicker p) => SetHasDate(p, p.SelectedDate is not null);
+}
