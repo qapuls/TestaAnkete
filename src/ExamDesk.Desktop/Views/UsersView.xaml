@@ -46,7 +46,7 @@
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
                     <DataGridTextColumn Header="{loc:Loc Users.Col.Role}" Binding="{Binding Role, Converter={StaticResource EnumLoc}}" Width="1.3*" MinWidth="170" SortMemberPath="Role"/>
-                    <DataGridTextColumn Header="{loc:Loc Users.Col.StudentNumber}" Binding="{Binding StudentNumber}" Width="110"/>
+                    <DataGridTextColumn Header="{loc:Loc Users.Col.StudentNumber}" Binding="{Binding StudentNumber}" Width="110" ui:DataGridHelper.HideBelow="900"/>
                     <DataGridTextColumn Header="{loc:Loc Users.Col.Email}" Binding="{Binding Email}" Width="1.3*"/>
                     <DataGridTemplateColumn Header="{loc:Loc Users.Col.Status}" Width="120">
                         <DataGridTemplateColumn.CellTemplate>
@@ -72,7 +72,7 @@
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTemplateColumn Header="MFA" Width="60">
+                    <DataGridTemplateColumn Header="MFA" Width="60" ui:DataGridHelper.HideBelow="760">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <TextBlock Text="&#xE72E;" Style="{StaticResource Icon}" HorizontalAlignment="Left" Foreground="{DynamicResource Brush.Success}"

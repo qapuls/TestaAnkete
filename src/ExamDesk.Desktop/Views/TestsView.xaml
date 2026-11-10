@@ -14,10 +14,31 @@
         </Grid.ColumnDefinitions>
 
         <!-- Toolbar -->
-        <Grid Grid.ColumnSpan="2" Margin="0,0,0,16">
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-                <!-- My tests / shared library / all tests -->
-                <Border Background="{DynamicResource Brush.Surface}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1" CornerRadius="10" Padding="2" Margin="0,0,12,0">
+        <!-- Wraps onto a second line on narrow windows instead of overlapping -->
+        <WrapPanel Grid.ColumnSpan="2" Margin="0,0,0,8" HorizontalAlignment="Right">
+            <WrapPanel.Resources>
+                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                    <Setter Property="Margin" Value="8,0,0,8"/>
+                </Style>
+            </WrapPanel.Resources>
+            <Button Content="{loc:Loc Tests.Categories}" ui:Ui.Icon="&#xE8EC;" Command="{Binding ToggleCategoriesCommand}"/>
+            <Button Content="{loc:Loc Tests.Template}" ui:Ui.Icon="&#xE896;" Command="{Binding DownloadTemplateCommand}"/>
+            <Button Content="{loc:Loc Tests.ImportNew}" ui:Ui.Icon="&#xE898;" Command="{Binding ImportNewCommand}"/>
+            <Button Style="{StaticResource Btn.Primary}" Content="{loc:Loc Tests.New}" ui:Ui.Icon="&#xE710;" Command="{Binding NewCommand}" Margin="8,0,0,8"/>
+        </WrapPanel>
+
+        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="20,14,20,12">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <Grid.Resources>
+                    <ui:BindingProxy x:Key="Vm" Data="{Binding}"/>
+                </Grid.Resources>
+                <!-- Search + scope (my tests / shared library / all tests) -->
+                <DockPanel Margin="0,0,0,6" LastChildFill="True">
+                <Border DockPanel.Dock="Right" Background="{DynamicResource Brush.Bg}" BorderBrush="{DynamicResource Brush.Border}" BorderThickness="1" CornerRadius="10" Padding="2" Margin="12,0,0,0" VerticalAlignment="Center">
                     <StackPanel Orientation="Horizontal">
                         <RadioButton Style="{StaticResource Segment}" GroupName="Scope" IsChecked="{Binding Scope, Converter={StaticResource StrEq}, ConverterParameter=Mine}">
                             <TextBlock><Run Text="{loc:Loc Tests.Scope.Mine}"/> <Run Text="{Binding MyCount, Mode=OneWay}"/></TextBlock>
@@ -30,30 +51,21 @@
                                      Visibility="{Binding IsAdmin, Converter={StaticResource BoolVis}}"/>
                     </StackPanel>
                 </Border>
-            </StackPanel>
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Content="{loc:Loc Tests.Categories}" ui:Ui.Icon="&#xE8EC;" Command="{Binding ToggleCategoriesCommand}" Margin="0,0,8,0"/>
-                <Button Content="{loc:Loc Tests.Template}" ui:Ui.Icon="&#xE896;" Command="{Binding DownloadTemplateCommand}" Margin="0,0,8,0"/>
-                <Button Content="{loc:Loc Tests.ImportNew}" ui:Ui.Icon="&#xE898;" Command="{Binding ImportNewCommand}" Margin="0,0,8,0"/>
-                <Button Style="{StaticResource Btn.Primary}" Content="{loc:Loc Tests.New}" ui:Ui.Icon="&#xE710;" Command="{Binding NewCommand}"/>
-            </StackPanel>
-        </Grid>
-
-        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="20,14,20,12">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="*"/>
-                </Grid.RowDefinitions>
-                <TextBox Width="300" HorizontalAlignment="Left" Margin="0,0,0,6" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}"
-                         ui:Ui.Placeholder="{loc:Loc Common.Search}"/>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" MaxWidth="320"/>
+                        <ColumnDefinition Width="0.01*"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" ui:Ui.Placeholder="{loc:Loc Common.Search}"/>
+                </Grid>
+                </DockPanel>
                 <DataGrid Grid.Row="1" ItemsSource="{Binding Tests}">
                     <DataGrid.InputBindings>
                         <MouseBinding Gesture="LeftDoubleClick" Command="{Binding EditCommand}"
                                       CommandParameter="{Binding SelectedItem, RelativeSource={RelativeSource AncestorType=DataGrid}}"/>
                     </DataGrid.InputBindings>
                     <DataGrid.Columns>
-                        <DataGridTemplateColumn Header="{loc:Loc Tests.Col.Title}" Width="*" MinWidth="200" SortMemberPath="Title">
+                        <DataGridTemplateColumn Header="{loc:Loc Tests.Col.Title}" Width="*" MinWidth="180" SortMemberPath="Title">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel VerticalAlignment="Center">
@@ -81,9 +93,9 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="{loc:Loc Tests.Col.Questions}" Binding="{Binding QuestionCount}" Width="95"/>
-                        <DataGridTextColumn Header="{loc:Loc Tests.Col.Time}" Binding="{Binding TimeLimitMinutes}" Width="85"/>
-                        <DataGridTemplateColumn Header="{loc:Loc Tests.Col.Status}" Width="150" SortMemberPath="IsPublished">
+                        <DataGridTextColumn Header="{loc:Loc Tests.Col.Questions}" Binding="{Binding QuestionCount}" Width="110" MinWidth="110"/>
+                        <DataGridTextColumn Header="{loc:Loc Tests.Col.Time}" Binding="{Binding TimeLimitMinutes}" Width="100" ui:DataGridHelper.HideBelow="800"/>
+                        <DataGridTemplateColumn Header="{loc:Loc Tests.Col.Status}" Width="140" SortMemberPath="IsPublished">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel VerticalAlignment="Center">
@@ -106,10 +118,10 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTextColumn Header="{loc:Loc Tests.Col.Author}" Binding="{Binding OwnerName}" Width="170"/>
-                        
-                        <DataGridTextColumn Header="{loc:Loc Tests.Col.Updated}" Binding="{Binding UpdatedAt, Converter={StaticResource LocalTime}, ConverterParameter=date}" Width="100" SortMemberPath="UpdatedAt"/>
-                        <DataGridTemplateColumn Width="120">
+                        <DataGridTextColumn Header="{loc:Loc Tests.Col.Author}" Binding="{Binding OwnerName}" Width="150"
+                                            Visibility="{Binding Data.ShowAuthor, Source={StaticResource Vm}, Converter={StaticResource BoolVis}}"/>
+                        <DataGridTextColumn Header="{loc:Loc Tests.Col.Updated}" Binding="{Binding UpdatedAt, Converter={StaticResource LocalTime}, ConverterParameter=date}" Width="120" SortMemberPath="UpdatedAt" ui:DataGridHelper.HideBelow="700"/>
+                        <DataGridTemplateColumn Width="136" MinWidth="136">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal">

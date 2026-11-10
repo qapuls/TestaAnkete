@@ -156,7 +156,11 @@ public sealed partial class ShellViewModel : ViewModelBase
     public Task GoHomeAsync() => NavigateAsync(Items[0]);
 
     [RelayCommand]
-    private Task LogoutAsync() => AppServices.Main.LogoutAsync();
+    private Task LogoutAsync()
+    {
+        if (Page is not null && !Page.CanLeave()) return Task.CompletedTask;
+        return AppServices.Main.LogoutAsync();
+    }
 
     // ---------- student flows ----------
 

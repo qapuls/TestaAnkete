@@ -51,8 +51,22 @@ public abstract partial class ViewModelBase : ObservableObject
 /// <summary>Top level: login screen, forced password change, or the main shell.</summary>
 public sealed partial class MainViewModel : ViewModelBase
 {
-    [ObservableProperty] private object? _current;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(IsDarkChrome))] private object? _current;
     [ObservableProperty] private string? _pendingAccessCode;
+
+    /// <summary>True when the screen under the window buttons is dark (loading, login, exam header): buttons are drawn light.</summary>
+    public bool IsDarkChrome => Current is null or LoginViewModel || Current is ShellViewModel { IsExamMode: true };
+
+    partial void OnCurrentChanged(object? oldValue, object? newValue)
+    {
+        if (oldValue is ShellViewModel oldShell) oldShell.PropertyChanged -= OnShellChanged;
+        if (newValue is ShellViewModel shell) shell.PropertyChanged += OnShellChanged;
+    }
+
+    private void OnShellChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(ShellViewModel.IsExamMode) or nameof(ShellViewModel.Page)) OnPropertyChanged(nameof(IsDarkChrome));
+    }
     [ObservableProperty] private string? _toast;
 
     private System.Windows.Threading.DispatcherTimer? _toastTimer;
@@ -135,6 +149,7 @@ public sealed partial class MainViewModel : ViewModelBase
     {
         if (Current is ShellViewModel { Page: TakeTestViewModel test } && !test.IsFinished)
             return Dialogs.Confirm(L.T("Exam.CloseWarning"), L.T("Exam.CloseTitle"), L.T("Exam.CloseAnyway"), danger: true);
+        if (Current is ShellViewModel { Page: { } page }) return page.CanLeave();
         return true;
     }
 }

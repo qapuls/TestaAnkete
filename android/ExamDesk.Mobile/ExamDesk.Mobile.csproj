@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>ExamDesk.Mobile</RootNamespace>
+    <UseMaui>true</UseMaui>
+    <SingleProject>true</SingleProject>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+
+    <ApplicationTitle>ExamDesk</ApplicationTitle>
+    <ApplicationId>lv.examdesk.mobile</ApplicationId>
+    <ApplicationDisplayVersion>1.0.0</ApplicationDisplayVersion>
+    <ApplicationVersion>1</ApplicationVersion>
+    <SupportedOSPlatformVersion>24.0</SupportedOSPlatformVersion>
+
+    <!-- One installable APK for phones (sideloading from GitHub), arm64 + 32-bit arm -->
+    <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <RuntimeIdentifiers Condition="'$(EmulatorBuild)' != 'true'">android-arm64;android-arm</RuntimeIdentifiers>
+    <!-- dotnet publish -p:EmulatorBuild=true : x86_64 build for testing in the Android emulator -->
+    <RuntimeIdentifiers Condition="'$(EmulatorBuild)' == 'true'">android-x64</RuntimeIdentifiers>
+    <!-- EF Core uses reflection: keep all code instead of trimming it away -->
+    <PublishTrimmed>false</PublishTrimmed>
+    <RunAOTCompilation>false</RunAOTCompilation>
+    <AndroidEnableMultiDex>true</AndroidEnableMultiDex>
+    <MauiStrictXamlCompilation>false</MauiStrictXamlCompilation>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#1D4ED8" />
+    <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#0B1530" BaseSize="128,128" />
+    <MauiImage Include="Resources\Images\*" />
+
+    <!-- The same translations as the desktop app (LV / RU / EN) -->
+    <EmbeddedResource Include="..\..\src\ExamDesk.Desktop\Languages\*.json" LogicalName="Languages.%(Filename).json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\ExamDesk.Client\ExamDesk.Client.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
+    <PackageReference Include="ZXing.Net.Maui.Controls" Version="0.10.4" />
+  </ItemGroup>
+
+</Project>

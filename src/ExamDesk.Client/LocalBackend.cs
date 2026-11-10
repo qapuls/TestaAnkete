@@ -81,7 +81,7 @@ public sealed class LocalBackend : IExamBackend
     public Task<TestDetailDto> GetTestAsync(int id) => Task.Run(() => _api.GetTestAsync(Ctx, id));
     public Task<TestDetailDto> SaveTestAsync(TestDetailDto test) => Task.Run(() => _api.SaveTestAsync(Ctx, test));
     public Task DeleteTestAsync(int id) => Task.Run(() => _api.DeleteTestAsync(Ctx, id));
-    public Task<TestDetailDto> CopyTestAsync(int id) => Task.Run(() => _api.CopyTestAsync(Ctx, id));
+    public Task<TestDetailDto> CopyTestAsync(int id, string? suffix = null) => Task.Run(() => _api.CopyTestAsync(Ctx, id, suffix));
     public Task<ImportReportDto> ImportQuestionsAsync(ImportRequest request) => Task.Run(() => _api.ImportQuestionsAsync(Ctx, request));
     public Task<List<TestVersionDto>> GetTestVersionsAsync(int testId) => Task.Run(() => _api.GetTestVersionsAsync(Ctx, testId));
 

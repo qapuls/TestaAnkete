@@ -17,6 +17,24 @@ Demonstrācijas konti:
 | Pasniedzējs / uzraugs | `teacher` | `Teach#Demo2026` |
 | Students | `student` (un `student02` … `student09`) | `Study#Demo2026` |
 
+## Android lietotne (APK)
+
+`dist/ExamDesk-1.0.0.apk` — Android 7.0+ tālruņiem. Lejupielāde tālrunī:
+<https://github.com/qapuls/TestaAnkete/raw/main/dist/ExamDesk-1.0.0.apk>
+(Android jautās atļauju instalēt lietotnes no pārlūka — tā ir parasta prasība, instalējot ne no Google Play).
+
+- **Studenti:** QR koda skenēšana ar kameru vai koda ievade, testa kārtošana (taimeris, automātiska saglabāšana, jautājumu saraksts), rezultāts un kļūdu pārskats, mani rezultāti.
+- **Pasniedzēji un administratori:** pārskats, testu saraksts ar QR koda ģenerēšanu klasei (kopēt / kopīgot kodu), rezultātu meklēšana un atbilžu pārskats. Testu rediģēšana un Excel imports paliek datora lietotnē.
+- `examdesk://join/KODS` saites un QR kodi atver lietotni arī no tālruņa parastās kameras.
+- Demonstrācijas režīms (sava SQLite datubāze tālrunī, bez interneta) vai savienojums ar centrālo serveri (HTTPS).
+- Valodas LV / RU / EN (tie paši valodu faili, kas datora lietotnei), gaišā / tumšā tēma.
+
+Būvēšana (vajag `maui-android` workload, JDK un Android SDK):
+
+```powershell
+dotnet publish android/ExamDesk.Mobile -f net10.0-android -c Release
+```
+
 ## Projekta struktūra
 
 | Mape | Saturs |
@@ -26,6 +44,7 @@ Demonstrācijas konti:
 | `src/ExamDesk.Client` | `LocalBackend` (demonstrācija, bez servera), `RemoteBackend` (HTTPS REST), lokālās rezerves kopijas |
 | `src/ExamDesk.Server` | ASP.NET Core REST API serveris (Ubuntu Server LTS + PostgreSQL) |
 | `src/ExamDesk.Desktop` | WPF lietotne (MVVM), tēmas, valodu faili `Languages/*.json` |
+| `android/ExamDesk.Mobile` | .NET MAUI Android lietotne (studenti + pasniedzēji), izmanto tās pašas `Core` / `Data` / `Client` bibliotēkas |
 | `tests/ExamDesk.Tests` | Vienību, integrācijas un slodzes testi (xUnit v3) |
 | `installer` | Inno Setup skripts, latviešu valodas fails, instalatora attēli, būvēšanas skripts |
 | `tools` | Logo / ikonas / instalatora attēlu ģenerators |

@@ -113,7 +113,7 @@ public sealed partial class ExamApi
     /// Creates an independent, unpublished copy owned by the caller. Allowed for own tests, for tests shared as templates
     /// in the teachers' library, and for administrators.
     /// </summary>
-    public async Task<TestDetailDto> CopyTestAsync(CallContext ctx, int id)
+    public async Task<TestDetailDto> CopyTestAsync(CallContext ctx, int id, string? suffix = null)
     {
         await using var db = await OpenAsync();
         var user = await AuthorizeAsync(db, ctx, UserRole.Teacher);
@@ -123,7 +123,7 @@ public sealed partial class ExamApi
         var now = Now;
         var copy = new Test
         {
-            Title = Truncate($"{source.Title} ({CopySuffix})", 200)!,
+            Title = Truncate($"{source.Title} ({(string.IsNullOrWhiteSpace(suffix) ? CopySuffix : Truncate(suffix.Trim(), 30))})", 200)!,
             Description = source.Description,
             CategoryId = source.CategoryId,
             TimeLimitMinutes = source.TimeLimitMinutes,

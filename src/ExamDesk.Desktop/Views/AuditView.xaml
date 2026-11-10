@@ -49,7 +49,7 @@
             <DataGrid ItemsSource="{Binding Entries}" RowHeight="40">
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="{loc:Loc Audit.Col.Time}" Binding="{Binding Timestamp, Converter={StaticResource LocalTime}, ConverterParameter='yyyy-MM-dd HH:mm:ss'}" Width="150" SortMemberPath="Timestamp"/>
-                    <DataGridTextColumn Header="{loc:Loc Audit.Col.Category}" Binding="{Binding Category, Converter={StaticResource EnumLoc}}" Width="170"/>
+                    <DataGridTextColumn Header="{loc:Loc Audit.Col.Category}" Binding="{Binding Category, Converter={StaticResource EnumLoc}}" Width="170" ui:DataGridHelper.HideBelow="820"/>
                     <DataGridTemplateColumn Header="{loc:Loc Audit.Col.Action}" Width="190" SortMemberPath="Action">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
@@ -62,7 +62,7 @@
                     </DataGridTemplateColumn>
                     <DataGridTextColumn Header="{loc:Loc Audit.Col.User}" Binding="{Binding Username}" Width="120"/>
                     <DataGridTextColumn Header="{loc:Loc Audit.Col.Details}" Binding="{Binding Details}" Width="3*"/>
-                    <DataGridTextColumn Header="{loc:Loc Audit.Col.Client}" Binding="{Binding Client}" Width="*"/>
+                    <DataGridTextColumn Header="{loc:Loc Audit.Col.Client}" Binding="{Binding Client}" Width="*" ui:DataGridHelper.HideBelow="1000"/>
                 </DataGrid.Columns>
             </DataGrid>
         </Border>

@@ -265,6 +265,7 @@
         <Setter Property="FontSize" Value="10"/>
         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="IsTabStop" Value="False"/>
+        <Setter Property="ui:Ui.HoverBackground" Value="{DynamicResource Brush.Hover}"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Button">
@@ -273,13 +274,29 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.Hover}"/>
-                            <Setter Property="Foreground" Value="{DynamicResource Brush.Text}"/>
+                            <Setter TargetName="Bd" Property="Background" Value="{Binding (ui:Ui.HoverBackground), RelativeSource={RelativeSource TemplatedParent}}"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Foreground" Value="{DynamicResource Brush.Text}"/>
+            </Trigger>
+            <!-- Dark screen behind the buttons (login, loading, exam header) -->
+            <DataTrigger Binding="{Binding DataContext.IsDarkChrome, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+                <Setter Property="Foreground" Value="#CCFFFFFF"/>
+                <Setter Property="ui:Ui.HoverBackground" Value="#26FFFFFF"/>
+            </DataTrigger>
+            <MultiDataTrigger>
+                <MultiDataTrigger.Conditions>
+                    <Condition Binding="{Binding DataContext.IsDarkChrome, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"/>
+                    <Condition Binding="{Binding IsMouseOver, RelativeSource={RelativeSource Self}}" Value="True"/>
+                </MultiDataTrigger.Conditions>
+                <Setter Property="Foreground" Value="#FFFFFFFF"/>
+            </MultiDataTrigger>
+        </Style.Triggers>
     </Style>
     <Style x:Key="Btn.Caption.Close" TargetType="Button" BasedOn="{StaticResource Btn.Caption}">
         <Setter Property="Template">
@@ -291,12 +308,16 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Bd" Property="Background" Value="#E81123"/>
-                            <Setter Property="Foreground" Value="#FFFFFF"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Foreground" Value="#FFFFFF"/>
+            </Trigger>
+        </Style.Triggers>
     </Style>
 
     <!-- ===================== Inputs ===================== -->
@@ -354,6 +375,55 @@
         <Setter Property="MinHeight" Value="80"/>
     </Style>
 
+    <!-- Plain text box used to show a revealed password inside the PasswordBox template -->
+    <Style x:Key="PasswordReveal" TargetType="TextBox">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text}"/>
+        <Setter Property="CaretBrush" Value="{DynamicResource Brush.Text}"/>
+        <Setter Property="SelectionBrush" Value="{DynamicResource Brush.Accent}"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TextBox">
+                    <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Eye button: shows / hides the password -->
+    <Style x:Key="Btn.Eye" TargetType="ToggleButton">
+        <Setter Property="Width" Value="32"/>
+        <Setter Property="Height" Value="30"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="Foreground" Value="{DynamicResource Brush.TextMuted}"/>
+        <Setter Property="ToolTip" Value="{loc:Loc Password.Show}"/>
+        <Setter Property="AutomationProperties.Name" Value="{loc:Loc Password.Show}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToggleButton">
+                    <Border x:Name="Bd" CornerRadius="6" Background="Transparent">
+                        <TextBlock x:Name="Ic" Text="&#xE7B3;" Style="{StaticResource Icon}" FontSize="15" Foreground="{TemplateBinding Foreground}"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Brush.Hover}"/>
+                            <Setter Property="Foreground" Value="{DynamicResource Brush.Text}"/>
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Ic" Property="Text" Value="&#xED1A;"/>
+                            <Setter Property="Foreground" Value="{DynamicResource Brush.AccentText}"/>
+                            <Setter Property="ToolTip" Value="{loc:Loc Password.Hide}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style TargetType="PasswordBox">
         <Setter Property="FontSize" Value="14"/>
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text}"/>
@@ -372,25 +442,38 @@
                     <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8" SnapsToDevicePixels="True">
                         <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
                             <TextBlock x:Name="Ph" Text="{TemplateBinding ui:Ui.Placeholder}" Foreground="{DynamicResource Brush.TextMuted}"
                                        Opacity="0.75" VerticalAlignment="Center" IsHitTestVisible="False" Margin="{TemplateBinding Padding}" Padding="2,0,0,0"
                                        Visibility="{TemplateBinding ui:PasswordHelper.PlaceholderVisibility}"/>
                             <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/>
+                            <!-- Same password as plain text; two-way through PasswordHelper.BoundPassword -->
+                            <TextBox x:Name="Reveal" Style="{StaticResource PasswordReveal}" Padding="{TemplateBinding Padding}" Visibility="Collapsed"
+                                     FontSize="{TemplateBinding FontSize}"
+                                     Text="{Binding (ui:PasswordHelper.BoundPassword), RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                            <ToggleButton x:Name="Eye" Grid.Column="1" Style="{StaticResource Btn.Eye}" Margin="0,0,4,0"
+                                          IsChecked="{Binding (ui:PasswordHelper.IsRevealed), RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"/>
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Brush.TextMuted}"/>
                         </Trigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True">
+                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
                             <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Brush.Accent}"/>
+                        </Trigger>
+                        <Trigger Property="ui:PasswordHelper.IsRevealed" Value="True">
+                            <Setter TargetName="PART_ContentHost" Property="Visibility" Value="Hidden"/>
+                            <Setter TargetName="Reveal" Property="Visibility" Value="Visible"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
     </Style>
-
     <!-- CheckBox -->
     <Style TargetType="CheckBox">
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text}"/>
@@ -1004,13 +1087,14 @@
         <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling"/>
         <Setter Property="ScrollViewer.CanContentScroll" Value="True"/>
         <Setter Property="ClipboardCopyMode" Value="IncludeHeader"/>
+        <Setter Property="ui:DataGridHelper.LockWidths" Value="True"/>
     </Style>
     <Style TargetType="DataGridColumnHeader">
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="Foreground" Value="{DynamicResource Brush.TextMuted}"/>
         <Setter Property="FontSize" Value="12"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
-        <Setter Property="Padding" Value="12,10"/>
+        <Setter Property="Padding" Value="10,10"/>
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border}"/>
         <Setter Property="BorderThickness" Value="0,0,0,1"/>
         <Setter Property="HorizontalContentAlignment" Value="Left"/>
@@ -1020,10 +1104,17 @@
                     <Grid>
                         <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}">
-                            <StackPanel Orientation="Horizontal">
-                                <ContentPresenter VerticalAlignment="Center"/>
-                                <TextBlock x:Name="Sort" Style="{StaticResource Icon}" FontSize="9" Margin="6,0,0,0" Foreground="{DynamicResource Brush.TextMuted}"/>
-                            </StackPanel>
+                            <DockPanel>
+                                <TextBlock x:Name="Sort" DockPanel.Dock="Right" Style="{StaticResource Icon}" FontSize="9" Margin="4,0,0,0" Foreground="{DynamicResource Brush.TextMuted}"/>
+                                <!-- Long localized headers end with "…" instead of being cut mid-word -->
+                                <ContentPresenter VerticalAlignment="Center">
+                                    <ContentPresenter.Resources>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+                                        </Style>
+                                    </ContentPresenter.Resources>
+                                </ContentPresenter>
+                            </DockPanel>
                         </Border>
                         <Thumb x:Name="PART_RightHeaderGripper" HorizontalAlignment="Right" Width="6" Cursor="SizeWE" Opacity="0"/>
                     </Grid>

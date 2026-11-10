@@ -44,6 +44,39 @@ public static class PasswordHelper
     public static readonly DependencyProperty PlaceholderVisibilityProperty = DependencyProperty.RegisterAttached(
         "PlaceholderVisibility", typeof(Visibility), typeof(PasswordHelper), new FrameworkPropertyMetadata(Visibility.Visible));
 
+    /// <summary>True while the eye button shows the password as plain text.</summary>
+    public static readonly DependencyProperty IsRevealedProperty = DependencyProperty.RegisterAttached(
+        "IsRevealed", typeof(bool), typeof(PasswordHelper), new FrameworkPropertyMetadata(false, OnIsRevealedChanged));
+
+    public static bool GetIsRevealed(DependencyObject d) => (bool)d.GetValue(IsRevealedProperty);
+    public static void SetIsRevealed(DependencyObject d, bool v) => d.SetValue(IsRevealedProperty, v);
+
+    private static void OnIsRevealedChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is not PasswordBox box) return;
+        // Make sure BoundPassword mirrors the box even when no view model binding exists.
+        if (GetBoundPassword(box) != box.Password)
+        {
+            box.SetValue(IsUpdatingProperty, true);
+            SetBoundPassword(box, box.Password);
+            box.SetValue(IsUpdatingProperty, false);
+        }
+        var revealed = (bool)e.NewValue;
+        box.Dispatcher.BeginInvoke(() =>
+        {
+            if (!box.IsKeyboardFocusWithin) return;
+            if (revealed && box.Template?.FindName("Reveal", box) is TextBox tb)
+            {
+                tb.Focus();
+                tb.CaretIndex = tb.Text.Length;
+            }
+            else if (!revealed)
+            {
+                box.Focus();
+            }
+        }, System.Windows.Threading.DispatcherPriority.Input);
+    }
+
     private static readonly DependencyProperty IsUpdatingProperty = DependencyProperty.RegisterAttached(
         "IsUpdating", typeof(bool), typeof(PasswordHelper));
 
@@ -136,13 +169,69 @@ public static class DatePickerHelper
     static DatePickerHelper()
     {
         EventManager.RegisterClassHandler(typeof(DatePicker), DatePicker.SelectedDateChangedEvent,
-            new EventHandler<SelectionChangedEventArgs>((s, _) => Update((DatePicker)s)));
+            new EventHandler<SelectionChangedEventArgs>((s, _) => { if (s is DatePicker p) Update(p); }));
         EventManager.RegisterClassHandler(typeof(DatePicker), FrameworkElement.LoadedEvent,
-            new RoutedEventHandler((s, _) => Update((DatePicker)s)));
+            new RoutedEventHandler((s, _) => { if (s is DatePicker p) Update(p); }));
     }
 
     /// <summary>Forces the static registration; called once at start-up.</summary>
     public static void Init() { }
 
     private static void Update(DatePicker p) => SetHasDate(p, p.SelectedDate is not null);
+}
+/// <summary>Lets elements outside the visual tree (DataGrid columns) bind to the view model: Data="{Binding}".</summary>
+public sealed class BindingProxy : Freezable
+{
+    public static readonly DependencyProperty DataProperty =
+        DependencyProperty.Register(nameof(Data), typeof(object), typeof(BindingProxy));
+
+    public object? Data { get => GetValue(DataProperty); set => SetValue(DataProperty, value); }
+
+    protected override Freezable CreateInstanceCore() => new BindingProxy();
+}
+
+/// <summary>
+/// DataGrid squeezes fixed-width columns when the window is narrow (headers end up as "Que…").
+/// Every fixed width becomes the column's minimum, so a narrow grid scrolls horizontally instead.
+/// </summary>
+public static class DataGridHelper
+{
+    public static readonly DependencyProperty LockWidthsProperty = DependencyProperty.RegisterAttached(
+        "LockWidths", typeof(bool), typeof(DataGridHelper), new PropertyMetadata(false, OnLockWidthsChanged));
+
+    public static bool GetLockWidths(DependencyObject d) => (bool)d.GetValue(LockWidthsProperty);
+    public static void SetLockWidths(DependencyObject d, bool v) => d.SetValue(LockWidthsProperty, v);
+
+    private static void OnLockWidthsChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is not DataGrid grid || e.NewValue is not true) return;
+        grid.Loaded += (_, _) => Apply(grid);
+        grid.SizeChanged += (_, _) => UpdateVisibility(grid);
+        grid.Columns.CollectionChanged += (_, _) => Apply(grid);
+        Apply(grid);
+    }
+
+    /// <summary>Column is collapsed while the grid is narrower than this (less important columns on small windows).</summary>
+    public static readonly DependencyProperty HideBelowProperty = DependencyProperty.RegisterAttached(
+        "HideBelow", typeof(double), typeof(DataGridHelper), new PropertyMetadata(0.0));
+
+    public static double GetHideBelow(DependencyObject d) => (double)d.GetValue(HideBelowProperty);
+    public static void SetHideBelow(DependencyObject d, double v) => d.SetValue(HideBelowProperty, v);
+
+    private static void Apply(DataGrid grid)
+    {
+        foreach (var c in grid.Columns)
+            if (c.Width.IsAbsolute && c.MinWidth < c.Width.Value) c.MinWidth = c.Width.Value;
+        UpdateVisibility(grid);
+    }
+
+    private static void UpdateVisibility(DataGrid grid)
+    {
+        if (grid.ActualWidth <= 0) return;
+        foreach (var c in grid.Columns)
+        {
+            var limit = GetHideBelow(c);
+            if (limit > 0) c.Visibility = grid.ActualWidth < limit ? Visibility.Collapsed : Visibility.Visible;
+        }
+    }
 }

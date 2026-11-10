@@ -55,12 +55,18 @@ public sealed partial class TestsViewModel : PageViewModel
     [ObservableProperty] private string _scope = Backend.Session?.Role >= Core.Domain.UserRole.TestAdministrator ? "All" : "Mine";
 
     public bool IsAdmin => Backend.Session?.Role >= Core.Domain.UserRole.TestAdministrator;
+    /// <summary>The author column is pointless when only the user's own tests are listed.</summary>
+    public bool ShowAuthor => Scope != "Mine";
     public int MyCount => _all.Count(IsMine);
     public int LibraryCount => _all.Count(t => t.IsSharedTemplate);
 
     private bool IsMine(TestSummaryDto t) => t.OwnerId == Backend.Session?.UserId || (!IsAdmin && t.CanEdit);
 
-    partial void OnScopeChanged(string value) => ApplyFilter();
+    partial void OnScopeChanged(string value)
+    {
+        OnPropertyChanged(nameof(ShowAuthor));
+        ApplyFilter();
+    }
 
     partial void OnSearchChanged(string value) => ApplyFilter();
 
@@ -106,7 +112,7 @@ public sealed partial class TestsViewModel : PageViewModel
     {
         if (!Dialogs.Confirm(L.F("Tests.UseTemplateConfirm", t.Title), L.T("Tests.UseTemplate"), L.T("Tests.UseTemplate"))) return;
         TestDetailDto? copy = null;
-        if (await RunAsync(async () => copy = await Backend.CopyTestAsync(t.Id)))
+        if (await RunAsync(async () => copy = await Backend.CopyTestAsync(t.Id, L.T("Tests.CopySuffix"))))
             await Shell.ShowAsync(new TestEditorViewModel(copy!.Id));
     }
 

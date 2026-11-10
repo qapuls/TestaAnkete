@@ -13,7 +13,7 @@
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="{loc:Loc Results.Col.Test}" Binding="{Binding TestTitle}" Width="2*"/>
                     <DataGridTextColumn Header="{loc:Loc Results.Col.Started}" Binding="{Binding StartedAt, Converter={StaticResource LocalTime}}" Width="*" SortMemberPath="StartedAt"/>
-                    <DataGridTextColumn Header="{loc:Loc Results.Col.Duration}" Binding="{Binding Duration, Converter={StaticResource Duration}}" Width="100"/>
+                    <DataGridTextColumn Header="{loc:Loc Results.Col.Duration}" Binding="{Binding Duration, Converter={StaticResource Duration}}" Width="100" ui:DataGridHelper.HideBelow="760"/>
                     <DataGridTextColumn Header="{loc:Loc Results.Col.Correct}" Width="100">
                         <DataGridTextColumn.Binding>
                             <MultiBinding StringFormat="{}{0} / {1}">

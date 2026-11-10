@@ -5,7 +5,8 @@
              xmlns:ui="clr-namespace:ExamDesk.Desktop.Controls">
     <UserControl.Resources>
         <Style x:Key="Mini" TargetType="Border" BasedOn="{StaticResource Card.Flat}">
-            <Setter Property="Margin" Value="0,0,10,0"/>
+            <Setter Property="Margin" Value="0,0,10,10"/>
+            <Setter Property="Width" Value="112"/>
             <Setter Property="Padding" Value="14,10"/>
         </Style>
         <Style x:Key="MiniValue" TargetType="TextBlock">
@@ -14,7 +15,9 @@
             <Setter Property="Foreground" Value="{DynamicResource Brush.Text}"/>
         </Style>
     </UserControl.Resources>
-    <Grid Margin="36,0,36,24">
+    <!-- Fills the window; on short windows the page scrolls so the table keeps a usable height -->
+    <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+    <Grid Margin="36,0,36,0" MinHeight="620" Height="{Binding ViewportHeight, ElementName=PageScroll}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
@@ -22,16 +25,10 @@
         </Grid.RowDefinitions>
 
         <!-- Filters -->
-        <Border Style="{StaticResource Card}" Padding="18,14">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="160"/>
-                    <ColumnDefinition Width="160"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <StackPanel Margin="0,0,12,0">
+        <Border Style="{StaticResource Card}" Padding="18,14,6,4">
+            <!-- Filters wrap onto several lines on narrow windows -->
+            <WrapPanel>
+                <StackPanel Width="230" Margin="0,0,12,10">
                     <TextBlock Text="{loc:Loc Results.Student}" Style="{StaticResource Text.Label}"/>
                     <TextBox Text="{Binding StudentQuery, UpdateSourceTrigger=PropertyChanged}" ui:Ui.Placeholder="{loc:Loc Results.StudentHint}">
                         <TextBox.InputBindings>
@@ -39,71 +36,65 @@
                         </TextBox.InputBindings>
                     </TextBox>
                 </StackPanel>
-                <StackPanel Grid.Column="1" Margin="0,0,12,0">
+                <StackPanel Width="230" Margin="0,0,12,10">
                     <TextBlock Text="{loc:Loc Results.Test}" Style="{StaticResource Text.Label}"/>
                     <ComboBox ItemsSource="{Binding TestChoices}" SelectedItem="{Binding SelectedTest}" DisplayMemberPath="Title"/>
                 </StackPanel>
-                <StackPanel Grid.Column="2" Margin="0,0,12,0">
+                <StackPanel Width="160" Margin="0,0,12,10">
                     <TextBlock Text="{loc:Loc Results.From}" Style="{StaticResource Text.Label}"/>
                     <DatePicker SelectedDate="{Binding From}"/>
                 </StackPanel>
-                <StackPanel Grid.Column="3" Margin="0,0,12,0">
+                <StackPanel Width="160" Margin="0,0,12,10">
                     <TextBlock Text="{loc:Loc Results.To}" Style="{StaticResource Text.Label}"/>
                     <DatePicker SelectedDate="{Binding To}"/>
                 </StackPanel>
-                <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Bottom">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,0,12,10">
                     <Button Content="{loc:Loc Common.Clear}" Command="{Binding ClearCommand}" Margin="0,0,8,0"/>
                     <Button Style="{StaticResource Btn.Primary}" Content="{loc:Loc Common.Search}" ui:Ui.Icon="&#xE721;" Command="{Binding SearchCommand}"/>
                 </StackPanel>
-            </Grid>
+            </WrapPanel>
         </Border>
 
         <!-- Statistics -->
-        <Grid Grid.Row="1" Margin="0,14,0,14">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="300"/>
-            </Grid.ColumnDefinitions>
-            <UniformGrid Columns="6" VerticalAlignment="Stretch">
+        <WrapPanel Grid.Row="1" Margin="0,14,0,4">
                 <Border Style="{StaticResource Mini}">
                     <StackPanel>
-                        <TextBlock Text="{loc:Loc Results.Count}" Style="{StaticResource Text.Muted}" FontSize="12"/>
+                        <TextBlock Text="{loc:Loc Results.Count}" Style="{StaticResource Text.Muted}" FontSize="12" TextTrimming="CharacterEllipsis"/>
                         <TextBlock Text="{Binding Count}" Style="{StaticResource MiniValue}"/>
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource Mini}">
                     <StackPanel>
-                        <TextBlock Text="{loc:Loc Results.Average}" Style="{StaticResource Text.Muted}" FontSize="12"/>
+                        <TextBlock Text="{loc:Loc Results.Average}" Style="{StaticResource Text.Muted}" FontSize="12" TextTrimming="CharacterEllipsis"/>
                         <TextBlock Text="{Binding Average, Converter={StaticResource Pct}}" Style="{StaticResource MiniValue}"/>
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource Mini}">
                     <StackPanel>
-                        <TextBlock Text="{loc:Loc Results.Median}" Style="{StaticResource Text.Muted}" FontSize="12"/>
+                        <TextBlock Text="{loc:Loc Results.Median}" Style="{StaticResource Text.Muted}" FontSize="12" TextTrimming="CharacterEllipsis"/>
                         <TextBlock Text="{Binding Median, Converter={StaticResource Pct}}" Style="{StaticResource MiniValue}"/>
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource Mini}">
                     <StackPanel>
-                        <TextBlock Text="{loc:Loc Results.PassRate}" Style="{StaticResource Text.Muted}" FontSize="12"/>
+                        <TextBlock Text="{loc:Loc Results.PassRate}" Style="{StaticResource Text.Muted}" FontSize="12" TextTrimming="CharacterEllipsis"/>
                         <TextBlock Text="{Binding PassRate, Converter={StaticResource Pct}}" Style="{StaticResource MiniValue}" Foreground="{DynamicResource Brush.Success}"/>
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource Mini}">
                     <StackPanel>
-                        <TextBlock Text="{loc:Loc Results.Best}" Style="{StaticResource Text.Muted}" FontSize="12"/>
+                        <TextBlock Text="{loc:Loc Results.Best}" Style="{StaticResource Text.Muted}" FontSize="12" TextTrimming="CharacterEllipsis"/>
                         <TextBlock Text="{Binding Best, Converter={StaticResource Pct}}" Style="{StaticResource MiniValue}"/>
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource Mini}">
                     <StackPanel>
-                        <TextBlock Text="{loc:Loc Results.Worst}" Style="{StaticResource Text.Muted}" FontSize="12"/>
+                        <TextBlock Text="{loc:Loc Results.Worst}" Style="{StaticResource Text.Muted}" FontSize="12" TextTrimming="CharacterEllipsis"/>
                         <TextBlock Text="{Binding Worst, Converter={StaticResource Pct}}" Style="{StaticResource MiniValue}"/>
                     </StackPanel>
                 </Border>
-            </UniformGrid>
             <!-- Score distribution histogram -->
-            <Border Grid.Column="1" Style="{StaticResource Card.Flat}" Padding="12,8">
+            <Border Style="{StaticResource Card.Flat}" Padding="12,8" Width="300" Margin="0,0,0,10">
                 <DockPanel>
                     <TextBlock DockPanel.Dock="Top" Text="{loc:Loc Results.Distribution}" Style="{StaticResource Text.Muted}" FontSize="12"/>
                     <ItemsControl ItemsSource="{Binding Histogram}" Height="54" Margin="0,4,0,0">
@@ -123,10 +114,10 @@
                     </ItemsControl>
                 </DockPanel>
             </Border>
-        </Grid>
+        </WrapPanel>
 
         <!-- Table -->
-        <Border Grid.Row="2" Style="{StaticResource Card}" Padding="20,12">
+        <Border Grid.Row="2" Style="{StaticResource Card}" Padding="20,12" Margin="0,0,0,24">
             <DockPanel>
                 <Grid DockPanel.Dock="Top" Margin="0,0,0,8">
                     <TextBlock Style="{StaticResource Text.Muted}" VerticalAlignment="Center">
@@ -144,6 +135,7 @@
                         <Button Content="CSV" ui:Ui.Icon="&#xE896;" Command="{Binding ExportCommand}" CommandParameter="csv" Padding="12,7"/>
                     </StackPanel>
                 </Grid>
+                <Grid>
                 <DataGrid ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}">
                     <DataGrid.InputBindings>
                         <MouseBinding Gesture="LeftDoubleClick" Command="{Binding ReviewCommand}"
@@ -163,10 +155,10 @@
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
                         <DataGridTextColumn Header="{loc:Loc Results.Col.Test}" Binding="{Binding TestTitle}" Width="1.5*"/>
-                        <DataGridTextColumn Header="{loc:Loc Results.Col.Started}" Binding="{Binding StartedAt, Converter={StaticResource LocalTime}}" Width="135" SortMemberPath="StartedAt"/>
+                        <DataGridTextColumn Header="{loc:Loc Results.Col.Started}" Binding="{Binding StartedAt, Converter={StaticResource LocalTime}}" Width="135" SortMemberPath="StartedAt" ui:DataGridHelper.HideBelow="820"/>
                         <DataGridTextColumn Header="{loc:Loc Results.Col.Finished}" Binding="{Binding FinishedAt, Converter={StaticResource LocalTime}, ConverterParameter=time}" Width="80" SortMemberPath="FinishedAt"/>
-                        <DataGridTextColumn Header="{loc:Loc Results.Col.Duration}" Binding="{Binding Duration, Converter={StaticResource Duration}}" Width="105"/>
-                        <DataGridTextColumn Header="{loc:Loc Results.Col.Correct}" Width="90" SortMemberPath="Correct">
+                        <DataGridTextColumn Header="{loc:Loc Results.Col.Duration}" Binding="{Binding Duration, Converter={StaticResource Duration}}" Width="105" ui:DataGridHelper.HideBelow="900"/>
+                        <DataGridTextColumn Header="{loc:Loc Results.Col.Correct}" Width="90" SortMemberPath="Correct" ui:DataGridHelper.HideBelow="740">
                             <DataGridTextColumn.Binding>
                                 <MultiBinding StringFormat="{}{0} / {1}">
                                     <Binding Path="Correct"/>
@@ -192,7 +184,14 @@
                         </DataGridTemplateColumn>
                     </DataGrid.Columns>
                 </DataGrid>
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,40" IsHitTestVisible="False"
+                            Visibility="{Binding Rows.Count, Converter={StaticResource HasVis}, ConverterParameter=invert}">
+                    <TextBlock Text="&#xE9D9;" Style="{StaticResource Icon}" FontSize="32" Foreground="{DynamicResource Brush.TextMuted}"/>
+                    <TextBlock Text="{loc:Loc Results.Empty}" Style="{StaticResource Text.Muted}" Margin="0,10,0,0" TextAlignment="Center"/>
+                </StackPanel>
+                </Grid>
             </DockPanel>
         </Border>
     </Grid>
+    </ScrollViewer>
 </UserControl>

@@ -13,3 +13,6 @@ TestResults/
 *.db-shm
 
 # The ready installer in dist/ is a deliverable and is committed on purpose.
+
+# Personal practice portfolio (not part of the application)
+portfolio/

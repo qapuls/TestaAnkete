@@ -14,8 +14,8 @@
             <UniformGrid Columns="3">
                 <Border Style="{StaticResource Tile}">
                     <Grid>
-                        <StackPanel>
-                            <TextBlock Text="{loc:Loc Dashboard.Students}" Style="{StaticResource Text.Muted}"/>
+                        <StackPanel Margin="0,0,46,0">
+                            <TextBlock Text="{loc:Loc Dashboard.Students}" Style="{StaticResource Text.Muted}" TextWrapping="Wrap"/>
                             <TextBlock Text="{Binding Stats.Students, FallbackValue=—}" Style="{StaticResource Text.Stat}" Margin="0,6,0,0"/>
                         </StackPanel>
                         <Border Width="40" Height="40" CornerRadius="10" Background="{DynamicResource Brush.AccentSoft}" HorizontalAlignment="Right" VerticalAlignment="Top">
@@ -25,8 +25,8 @@
                 </Border>
                 <Border Style="{StaticResource Tile}">
                     <Grid>
-                        <StackPanel>
-                            <TextBlock Text="{loc:Loc Dashboard.Tests}" Style="{StaticResource Text.Muted}"/>
+                        <StackPanel Margin="0,0,46,0">
+                            <TextBlock Text="{loc:Loc Dashboard.Tests}" Style="{StaticResource Text.Muted}" TextWrapping="Wrap"/>
                             <TextBlock Style="{StaticResource Text.Stat}" Margin="0,6,0,0">
                                 <Run Text="{Binding Stats.PublishedTests, FallbackValue=—, Mode=OneWay}"/><Run Text=" / " Foreground="{DynamicResource Brush.TextMuted}" FontSize="20"/><Run Text="{Binding Stats.Tests, Mode=OneWay}" Foreground="{DynamicResource Brush.TextMuted}" FontSize="20"/>
                             </TextBlock>
@@ -39,8 +39,8 @@
                 </Border>
                 <Border Style="{StaticResource Tile}">
                     <Grid>
-                        <StackPanel>
-                            <TextBlock Text="{loc:Loc Dashboard.Attempts7}" Style="{StaticResource Text.Muted}"/>
+                        <StackPanel Margin="0,0,46,0">
+                            <TextBlock Text="{loc:Loc Dashboard.Attempts7}" Style="{StaticResource Text.Muted}" TextWrapping="Wrap"/>
                             <TextBlock Text="{Binding Stats.AttemptsLast7Days, FallbackValue=—}" Style="{StaticResource Text.Stat}" Margin="0,6,0,0"/>
                             <TextBlock Style="{StaticResource Text.Muted}" FontSize="12">
                                 <Run Text="{loc:Loc Dashboard.ActiveNow}"/> <Run Text="{Binding Stats.ActiveAttempts, Mode=OneWay}" FontWeight="SemiBold"/>
@@ -53,8 +53,8 @@
                 </Border>
                 <Border Style="{StaticResource Tile}">
                     <Grid>
-                        <StackPanel>
-                            <TextBlock Text="{loc:Loc Dashboard.Average}" Style="{StaticResource Text.Muted}"/>
+                        <StackPanel Margin="0,0,46,0">
+                            <TextBlock Text="{loc:Loc Dashboard.Average}" Style="{StaticResource Text.Muted}" TextWrapping="Wrap"/>
                             <TextBlock Text="{Binding Stats.AveragePercent, Converter={StaticResource Pct}, FallbackValue=—}" Style="{StaticResource Text.Stat}" Margin="0,6,0,0"/>
                             <TextBlock Text="{loc:Loc Dashboard.Last30}" Style="{StaticResource Text.Muted}" FontSize="12"/>
                         </StackPanel>
@@ -65,8 +65,8 @@
                 </Border>
                 <Border Style="{StaticResource Tile}">
                     <Grid>
-                        <StackPanel>
-                            <TextBlock Text="{loc:Loc Dashboard.PassRate}" Style="{StaticResource Text.Muted}"/>
+                        <StackPanel Margin="0,0,46,0">
+                            <TextBlock Text="{loc:Loc Dashboard.PassRate}" Style="{StaticResource Text.Muted}" TextWrapping="Wrap"/>
                             <TextBlock Text="{Binding Stats.PassRate, Converter={StaticResource Pct}, FallbackValue=—}" Style="{StaticResource Text.Stat}" Margin="0,6,0,0"/>
                             <TextBlock Text="{loc:Loc Dashboard.Last30}" Style="{StaticResource Text.Muted}" FontSize="12"/>
                         </StackPanel>

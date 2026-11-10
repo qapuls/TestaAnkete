@@ -60,6 +60,9 @@ public class TeacherTests
         Assert.False(copy.IsSharedTemplate);
         Assert.Equal(10, copy.Questions.Count);
         Assert.EndsWith($"({ExamApi.CopySuffix})", copy.Title);
+        var lvCopy = await env.Api.CopyTestAsync(teacher, shared, " kopija ");
+        Assert.EndsWith("(kopija)", lvCopy.Title);
+        await env.Api.DeleteTestAsync(teacher, lvCopy.Id);
 
         // The copy belongs to the teacher and changing it does not touch the original.
         copy.Questions.RemoveAt(0);
