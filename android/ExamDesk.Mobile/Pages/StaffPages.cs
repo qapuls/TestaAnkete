@@ -130,7 +130,7 @@ public sealed class StaffTestsPage : ContentPage
                        $"  ·  {Loc.T("Results.Count")}: {t.AttemptCount}";
             body.Add(Ui.Muted(meta, 13));
             if (!string.IsNullOrEmpty(t.OwnerName)) body.Add(Ui.Muted("👤 " + t.OwnerName, 13));
-            if (t.IsPublished && t.CanEdit)
+            if (t.IsPublished)
             {
                 var test = t;
                 var qr = Ui.Soft("▦  " + Loc.T("Mobile.ShowQr"), async () => await Navigation.PushAsync(new AccessCodePage(test)));
@@ -193,6 +193,8 @@ public sealed class AccessCodePage : ContentPage
         if (!await Ui.Run(this, async () => code = await AppState.Api.CreateAccessCodeAsync(new AccessCodeRequest { TestId = _test.Id, ValidMinutes = _minutes, MaxUses = _maxUses })))
             return;
         ShowCode(code!);
+        await Task.Delay(100); // let the QR card lay out, then bring it into view
+        if (Content is ScrollView scroll) await scroll.ScrollToAsync(_current, ScrollToPosition.Start, true);
         await LoadHistoryAsync();
     }
 
@@ -248,7 +250,12 @@ public sealed class AccessCodePage : ContentPage
             {
                 var code = c;
                 var actions = new HorizontalStackLayout { Spacing = 6 };
-                var show = Ui.Soft("▦", () => { ShowCode(code); return Task.CompletedTask; });
+                var show = Ui.Soft("▦", async () =>
+                {
+                    ShowCode(code);
+                    await Task.Delay(100);
+                    if (Content is ScrollView scroll) await scroll.ScrollToAsync(_current, ScrollToPosition.Start, true);
+                });
                 show.WidthRequest = 48;
                 var revoke = Ui.Soft("✕", async () =>
                 {

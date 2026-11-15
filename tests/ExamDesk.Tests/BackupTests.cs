@@ -60,4 +60,52 @@ public class BackupTests
             try { File.Delete(env.DbPath + ".before-restore"); } catch (IOException) { }
         }
     }
+
+    [Fact]
+    public async Task Damaged_database_is_restored_from_newest_intact_backup()
+    {
+        await using var env = await TestEnv.CreateAsync();
+        var root = Path.Combine(Path.GetTempPath(), $"examdesk-repair-{Guid.NewGuid():N}");
+        var service = new LocalBackupService(env.DbPath, root);
+        try
+        {
+            Assert.Null(service.RepairIfDamaged()); // healthy database: nothing happens
+            var backup = service.RunScheduled(new DateTime(2026, 11, 4, 9, 0, 0))[0];
+            int users;
+            await using (var db = await env.Factory.CreateDbContextAsync()) users = await db.Users.CountAsync();
+
+            // Simulate a torn write: overwrite a few database pages in the middle of the file.
+            await using (var c = new SqliteConnection($"Data Source={env.DbPath};Pooling=False"))
+            {
+                await c.OpenAsync();
+                await using var cmd = c.CreateCommand();
+                cmd.CommandText = "PRAGMA wal_checkpoint(TRUNCATE)";
+                await cmd.ExecuteNonQueryAsync();
+            }
+            SqliteConnection.ClearAllPools();
+            await using (var fs = new FileStream(env.DbPath, FileMode.Open, FileAccess.ReadWrite))
+            {
+                fs.Position = 4096;
+                var garbage = new byte[(int)Math.Min(4096 * 12, fs.Length - 4096)];
+                new Random(7).NextBytes(garbage);
+                fs.Write(garbage);
+            }
+            Assert.False(LocalBackupService.IsIntact(env.DbPath));
+
+            var result = service.RepairIfDamaged();
+            Assert.NotNull(result);
+            Assert.Equal(backup, result!.RestoredFrom);
+            Assert.True(File.Exists(result.DamagedFile));
+            Assert.True(LocalBackupService.IsIntact(env.DbPath));
+            await using (var db = await env.Factory.CreateDbContextAsync())
+                Assert.Equal(users, await db.Users.CountAsync());
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            try { Directory.Delete(root, true); } catch (IOException) { }
+            foreach (var f in Directory.GetFiles(Path.GetDirectoryName(env.DbPath)!, Path.GetFileName(env.DbPath) + ".damaged-*"))
+                try { File.Delete(f); } catch (IOException) { }
+        }
+    }
 }

@@ -422,7 +422,7 @@ public sealed partial class ExamApi
         var admin = await AuthorizeAsync(db, ctx, UserRole.Teacher);
         if (request.ValidMinutes is < 1 or > 60 * 24 * 30) throw Validation("ValidMinutes");
         if (request.MaxUses is < 0 or > 100000) throw Validation("MaxUses");
-        var test = await LoadEditableAsync(db, admin, request.TestId);
+        var (test, _) = await LoadForAccessCodesAsync(db, admin, request.TestId);
 
         string code;
         do code = Tokens.NewAccessCode();
@@ -447,8 +447,9 @@ public sealed partial class ExamApi
     {
         await using var db = await OpenAsync();
         var user = await AuthorizeAsync(db, ctx, UserRole.Teacher);
-        await LoadEditableAsync(db, user, testId);
-        var codes = await db.AccessCodes.AsNoTracking().Include(c => c.Test).Where(c => c.TestId == testId)
+        var (_, canEdit) = await LoadForAccessCodesAsync(db, user, testId);
+        // Supervisors who do not own the test only see the codes they handed out themselves.
+        var codes = await db.AccessCodes.AsNoTracking().Include(c => c.Test).Where(c => c.TestId == testId && (canEdit || c.CreatedById == user.Id))
             .OrderByDescending(c => c.CreatedAt).ToListAsync();
         return codes.Select(c => ToDto(c, c.Test?.Title ?? "")).ToList();
     }
@@ -458,10 +459,23 @@ public sealed partial class ExamApi
         await using var db = await OpenAsync();
         var admin = await AuthorizeAsync(db, ctx, UserRole.Teacher);
         var code = await db.AccessCodes.FirstOrDefaultAsync(c => c.Id == id) ?? throw new ApiException(ApiErrorCode.NotFound);
-        await LoadEditableAsync(db, admin, code.TestId);
+        var (_, canEdit) = await LoadForAccessCodesAsync(db, admin, code.TestId);
+        if (!canEdit && code.CreatedById != admin.Id) throw new ApiException(ApiErrorCode.Forbidden);
         code.IsRevoked = true;
         Audit(db, AuditCategory.Content, "AccessCodeRevoked", admin, $"Test #{code.TestId}", true, ctx);
         await db.SaveChangesAsync();
+    }
+
+    /// <summary>
+    /// Access codes: the author and administrators manage all codes of a test; a teacher supervising a class may hand out
+    /// codes for any published test (and manage only the codes they created).
+    /// </summary>
+    private static async Task<(Test Test, bool CanEdit)> LoadForAccessCodesAsync(ExamDbContext db, User user, int testId)
+    {
+        var test = await db.Tests.FirstOrDefaultAsync(t => t.Id == testId && !t.IsDeleted) ?? throw new ApiException(ApiErrorCode.NotFound);
+        var canEdit = CanEdit(user, test);
+        if (!canEdit && !test.IsPublished) throw new ApiException(ApiErrorCode.Forbidden);
+        return (test, canEdit);
     }
 
     private static AccessCodeDto ToDto(AccessCode c, string title) => new()

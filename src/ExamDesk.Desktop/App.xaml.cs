@@ -62,6 +62,13 @@ public partial class App : Application
             AppServices.Backend = await Task.Run(AppServices.CreateBackendAsync);
         }
         main.ShowLogin();
+        if (AppServices.Repair is { } repair)
+        {
+            AppServices.Repair = null;
+            Dialogs.Info(repair.RestoredFrom is null
+                ? L.F("Startup.RepairedNew", repair.DamagedFile)
+                : L.F("Startup.Repaired", repair.BackupTime?.ToString("g", Localizer.Instance.Culture) ?? "", repair.DamagedFile));
+        }
         if (joinArg is not null) await main.HandleJoinUriAsync(joinArg);
         StartPipeServer();
     }
@@ -155,6 +162,8 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        // Closing the pooled connections checkpoints the WAL journal into the database file.
+        try { Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools(); } catch { }
         try { _mutex?.ReleaseMutex(); } catch (ApplicationException) { }
         base.OnExit(e);
     }

@@ -47,8 +47,7 @@
                             <TextBlock><Run Text="{loc:Loc Tests.Scope.Library}"/> <Run Text="{Binding LibraryCount, Mode=OneWay}"/></TextBlock>
                         </RadioButton>
                         <RadioButton Style="{StaticResource Segment}" GroupName="Scope" Content="{loc:Loc Tests.Scope.All}"
-                                     IsChecked="{Binding Scope, Converter={StaticResource StrEq}, ConverterParameter=All}"
-                                     Visibility="{Binding IsAdmin, Converter={StaticResource BoolVis}}"/>
+                                     IsChecked="{Binding Scope, Converter={StaticResource StrEq}, ConverterParameter=All}"/>
                     </StackPanel>
                 </Border>
                 <Grid>
@@ -121,12 +120,16 @@
                         <DataGridTextColumn Header="{loc:Loc Tests.Col.Author}" Binding="{Binding OwnerName}" Width="150"
                                             Visibility="{Binding Data.ShowAuthor, Source={StaticResource Vm}, Converter={StaticResource BoolVis}}"/>
                         <DataGridTextColumn Header="{loc:Loc Tests.Col.Updated}" Binding="{Binding UpdatedAt, Converter={StaticResource LocalTime}, ConverterParameter=date}" Width="120" SortMemberPath="UpdatedAt" ui:DataGridHelper.HideBelow="700"/>
-                        <DataGridTemplateColumn Width="136" MinWidth="136">
+                        <DataGridTemplateColumn Width="172" MinWidth="172">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal">
                                         <Button Style="{StaticResource Btn.Icon}" ui:Ui.Icon="&#xE70F;" ToolTip="{loc:Loc Common.Edit}" Visibility="{Binding CanEdit, Converter={StaticResource BoolVis}}"
                                                 Command="{Binding DataContext.EditCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
+                                        <Button Style="{StaticResource Btn.Icon}" ui:Ui.Icon="&#xED14;" ToolTip="{loc:Loc Tests.AccessCodes}"
+                                                AutomationProperties.Name="{loc:Loc Tests.AccessCodes}"
+                                                Visibility="{Binding IsPublished, Converter={StaticResource BoolVis}}"
+                                                Command="{Binding DataContext.OpenCodesCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
                                         <Button Style="{StaticResource Btn.Icon}" ui:Ui.Icon="&#xE8C8;" ToolTip="{loc:Loc Tests.UseTemplate}"
                                                 Command="{Binding DataContext.UseTemplateCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
                                         <Button Style="{StaticResource Btn.Icon}" ui:Ui.Icon="&#xE74D;" ToolTip="{loc:Loc Common.Delete}" Foreground="{DynamicResource Brush.Danger}"

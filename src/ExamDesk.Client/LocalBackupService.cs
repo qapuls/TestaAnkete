@@ -50,6 +50,54 @@ public sealed class LocalBackupService(string databasePath, string backupRoot)
             .SelectMany(d => d.GetFiles("examdesk-*.db"))
             .OrderByDescending(f => f.Name);
 
+    /// <summary>
+    /// Checks the live database before it is opened. A damaged file (for example after a power cut during a write)
+    /// is moved aside together with its WAL journal, and the newest intact backup is restored in its place.
+    /// Returns null when the database is fine; otherwise the result describes what was done.
+    /// </summary>
+    public RepairResult? RepairIfDamaged()
+    {
+        if (!File.Exists(databasePath) || IsIntact(databasePath)) return null;
+
+        SqliteConnection.ClearAllPools();
+        var damaged = $"{databasePath}.damaged-{DateTime.Now:yyyyMMdd-HHmmss}";
+        File.Move(databasePath, damaged);
+        // The journal belongs to the damaged file: it must never be replayed onto the restored one.
+        foreach (var suffix in new[] { "-wal", "-shm" })
+            if (File.Exists(databasePath + suffix)) File.Move(databasePath + suffix, damaged + suffix);
+
+        foreach (var backup in ListBackups())
+        {
+            if (!IsIntact(backup.FullName)) continue;
+            using (var source = new SqliteConnection($"Data Source={backup.FullName};Mode=ReadOnly;Pooling=False"))
+            using (var target = new SqliteConnection($"Data Source={databasePath};Pooling=False"))
+            {
+                source.Open();
+                target.Open();
+                source.BackupDatabase(target);
+            }
+            return new RepairResult(damaged, backup.FullName, backup.LastWriteTime);
+        }
+        return new RepairResult(damaged, null, null); // no usable backup: a new database will be created
+    }
+
+    /// <summary>SQLite's own structural check (pages, b-trees, indexes).</summary>
+    public static bool IsIntact(string file)
+    {
+        try
+        {
+            using var c = new SqliteConnection($"Data Source={file};Mode=ReadOnly;Pooling=False");
+            c.Open();
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = "PRAGMA integrity_check(1)";
+            return string.Equals(cmd.ExecuteScalar() as string, "ok", StringComparison.OrdinalIgnoreCase);
+        }
+        catch (SqliteException)
+        {
+            return false;
+        }
+    }
+
     /// <summary>Replaces the live database with a backup. The app must restart afterwards.</summary>
     public void Restore(string backupFile)
     {
@@ -91,3 +139,7 @@ public sealed class LocalBackupService(string databasePath, string backupRoot)
                 try { file.Delete(); } catch (IOException) { /* in use; retry next time */ }
     }
 }
+
+/// <param name="DamagedFile">Where the damaged database was moved (kept for inspection).</param>
+/// <param name="RestoredFrom">Backup that replaced it, or null when none was usable.</param>
+public sealed record RepairResult(string DamagedFile, string? RestoredFrom, DateTime? BackupTime);

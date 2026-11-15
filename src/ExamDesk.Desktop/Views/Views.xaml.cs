@@ -31,6 +31,7 @@ public partial class ResultView : UserControl { public ResultView() => Initializ
 public partial class ReviewView : UserControl { public ReviewView() => InitializeComponent(); }
 public partial class MyResultsView : UserControl { public MyResultsView() => InitializeComponent(); }
 public partial class TestsView : UserControl { public TestsView() => InitializeComponent(); }
+public partial class AccessCodesView : UserControl { public AccessCodesView() => InitializeComponent(); }
 public partial class ResultsView : UserControl { public ResultsView() => InitializeComponent(); }
 public partial class UsersView : UserControl { public UsersView() => InitializeComponent(); }
 public partial class AuditView : UserControl { public AuditView() => InitializeComponent(); }

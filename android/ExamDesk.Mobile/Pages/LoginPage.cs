@@ -126,6 +126,7 @@ public sealed class LoginPage : ContentPage
         };
 
         UpdateMode();
+        AppState.Prewarm(); // the demo database is prepared while the user types
         if (_initialMessage is not null) ShowInfo(_initialMessage);
         if (App.PeekPendingCode() is { } code) ShowPendingCode(code);
     }

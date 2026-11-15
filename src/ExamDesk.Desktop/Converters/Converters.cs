@@ -193,3 +193,18 @@ public sealed class UnlimitedConverter : IValueConverter
     public object Convert(object? value, Type t, object? p, CultureInfo c) => value is 0 ? "∞" : value?.ToString() ?? "";
     public object ConvertBack(object value, Type t, object? p, CultureInfo c) => throw new NotSupportedException();
 }
+/// <summary>
+/// Technical identifier → translated text using key "{parameter}{value}" (e.g. "AuditAction.LoginFailed").
+/// Unknown identifiers are shown as they are.
+/// </summary>
+public sealed class KeyLocConverter : IValueConverter
+{
+    public object Convert(object? value, Type t, object? p, CultureInfo c)
+    {
+        if (value is not string id || id.Length == 0) return "";
+        var key = $"{p}{id}";
+        var text = L.T(key);
+        return text == key ? id : text;
+    }
+    public object ConvertBack(object value, Type t, object? p, CultureInfo c) => throw new NotSupportedException();
+}

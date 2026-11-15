@@ -38,7 +38,7 @@
                             <Border Background="{DynamicResource Brush.SurfaceAlt}" CornerRadius="10" Padding="2" HorizontalAlignment="Left">
                                 <ItemsControl ItemsSource="{Binding LanguageChoices}">
                                     <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                                        <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
                                     </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
@@ -62,14 +62,14 @@
                             <TextBlock Text="{loc:Loc Settings.Theme}" Style="{StaticResource Text.H3}"/>
                             <TextBlock Text="{loc:Loc Settings.ThemeText}" Style="{StaticResource Text.Muted}" Margin="0,4,0,14"/>
                             <Border Background="{DynamicResource Brush.SurfaceAlt}" CornerRadius="10" Padding="2" HorizontalAlignment="Left">
-                                <StackPanel Orientation="Horizontal">
+                                <WrapPanel>
                                     <RadioButton Style="{StaticResource Segment}" GroupName="Theme" Content="{loc:Loc Settings.ThemeSystem}"
                                                  IsChecked="{Binding Theme, Converter={StaticResource EnumEq}, ConverterParameter=System}"/>
                                     <RadioButton Style="{StaticResource Segment}" GroupName="Theme" Content="{loc:Loc Settings.ThemeLight}"
                                                  IsChecked="{Binding Theme, Converter={StaticResource EnumEq}, ConverterParameter=Light}"/>
                                     <RadioButton Style="{StaticResource Segment}" GroupName="Theme" Content="{loc:Loc Settings.ThemeDark}"
                                                  IsChecked="{Binding Theme, Converter={StaticResource EnumEq}, ConverterParameter=Dark}"/>
-                                </StackPanel>
+                                </WrapPanel>
                             </Border>
                         </StackPanel>
                     </DockPanel>

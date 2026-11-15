@@ -14,6 +14,7 @@
             <c:BoolVisConverter x:Key="BoolVis"/>
             <c:HasValueVisConverter x:Key="HasVis"/>
             <c:EnumLocConverter x:Key="EnumLoc"/>
+            <c:KeyLocConverter x:Key="KeyLoc"/>
             <c:LocFormatConverter x:Key="LocFmt"/>
             <c:EnumEqualsConverter x:Key="EnumEq"/>
             <c:StringEqualsConverter x:Key="StrEq"/>

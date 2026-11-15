@@ -32,7 +32,10 @@ Demonstrācijas konti:
 Būvēšana (vajag `maui-android` workload, JDK un Android SDK):
 
 ```powershell
+# vienmēr no tīras mapes: x64 (emulatora) un ARM būvējumu starprezultāti nedrīkst sajaukties
+Remove-Item android/ExamDesk.Mobile/bin, android/ExamDesk.Mobile/obj -Recurse -Force -ErrorAction SilentlyContinue
 dotnet publish android/ExamDesk.Mobile -f net10.0-android -c Release
+# testēšanai Android emulatorā (x86_64): pievienot -p:EmulatorBuild=true
 ```
 
 ## Projekta struktūra

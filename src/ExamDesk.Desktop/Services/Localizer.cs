@@ -15,6 +15,9 @@ public sealed record LanguageInfo(string Code, string Name, string Culture);
 /// </summary>
 public sealed class Localizer : INotifyPropertyChanged
 {
+    /// <summary>Windows regional format as it was before the UI language changed the thread culture (CSV separators etc.).</summary>
+    public static CultureInfo Regional { get; } = CultureInfo.CurrentCulture;
+
     public static Localizer Instance { get; } = new();
 
     private readonly Dictionary<string, Dictionary<string, string>> _languages = new(StringComparer.OrdinalIgnoreCase);

@@ -65,6 +65,7 @@ public static class Ui
         Padding = new Thickness(10, 4),
         StrokeThickness = 0,
         HorizontalOptions = LayoutOptions.Start,
+        VerticalOptions = LayoutOptions.Start,
         StrokeShape = new RoundRectangle { CornerRadius = 12 },
         Content = new Label { Text = text, FontSize = 13, FontAttributes = FontAttributes.Bold }.Tint(Label.TextColorProperty, foreground)
     }.Tint(VisualElement.BackgroundColorProperty, background);

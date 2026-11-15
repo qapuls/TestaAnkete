@@ -79,7 +79,8 @@ public sealed partial class TestsViewModel : PageViewModel
         {
             "Library" => _all.Where(t => t.IsSharedTemplate),
             "Mine" => _all.Where(IsMine),
-            _ => _all
+            // Teachers: their own tests plus everything they can use (published tests to supervise, shared templates).
+            _ => IsAdmin ? _all : _all.Where(t => IsMine(t) || t.IsPublished || t.IsSharedTemplate)
         };
         foreach (var t in scoped.Where(t => string.IsNullOrWhiteSpace(Search)
                                           || t.Title.Contains(Search, StringComparison.CurrentCultureIgnoreCase)
@@ -105,6 +106,10 @@ public sealed partial class TestsViewModel : PageViewModel
     [RelayCommand]
     private Task EditAsync(TestSummaryDto? t) =>
         t is null ? Task.CompletedTask : t.CanEdit ? Shell.ShowAsync(new TestEditorViewModel(t.Id)) : UseTemplateAsync(t);
+
+    /// <summary>Access code / QR page for a published test (also for teachers supervising someone else's test).</summary>
+    [RelayCommand]
+    private Task OpenCodesAsync(TestSummaryDto t) => Shell.ShowAsync(new AccessCodesViewModel(t));
 
     /// <summary>Copies a shared template (or an own test) into a new draft owned by the current user and opens it.</summary>
     [RelayCommand]

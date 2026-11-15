@@ -135,20 +135,36 @@ public static class ResultExporter
     }
 
     /// <summary>UTF-8 (with BOM so Excel detects the encoding), RFC 4180 quoting.</summary>
-    public static byte[] ToCsv(IEnumerable<ResultRowDto> rows, IReadOnlyList<ExportColumn> columns, char separator = ',')
+    public static byte[] ToCsv(IEnumerable<ResultRowDto> rows, IReadOnlyList<ExportColumn> columns, char separator = ',') =>
+        ToCsv(rows, columns, separator, CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// CSV that opens correctly in Excel for the given regional settings: Latvian / Russian Windows use ";" as list
+    /// separator and a decimal comma, so a comma-separated file would land in a single column.
+    /// </summary>
+    public static byte[] ToCsv(IEnumerable<ResultRowDto> rows, IReadOnlyList<ExportColumn> columns, CultureInfo regional)
+    {
+        var list = regional.TextInfo.ListSeparator;
+        var separator = list.Length == 1 ? list[0] : ',';
+        // A decimal comma is only safe when the separator is not a comma.
+        var numbers = separator == ',' || regional.NumberFormat.NumberDecimalSeparator == "." ? CultureInfo.InvariantCulture : regional;
+        return ToCsv(rows, columns, separator, numbers);
+    }
+
+    private static byte[] ToCsv(IEnumerable<ResultRowDto> rows, IReadOnlyList<ExportColumn> columns, char separator, CultureInfo numbers)
     {
         var sb = new StringBuilder();
         sb.AppendLine(string.Join(separator, columns.Select(c => Quote(c.Header, separator))));
         foreach (var row in rows)
-            sb.AppendLine(string.Join(separator, columns.Select(c => Quote(Format(c.Value(row)), separator))));
+            sb.AppendLine(string.Join(separator, columns.Select(c => Quote(Format(c.Value(row), numbers), separator))));
         return Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(sb.ToString())).ToArray();
     }
 
-    private static string Format(object? v) => v switch
+    private static string Format(object? v, CultureInfo numbers) => v switch
     {
         null => "",
         DateTime d => d.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture),
-        double dbl => dbl.ToString("0.#", CultureInfo.InvariantCulture),
+        double dbl => dbl.ToString("0.#", numbers),
         IFormattable f => f.ToString(null, CultureInfo.InvariantCulture),
         _ => v.ToString() ?? ""
     };

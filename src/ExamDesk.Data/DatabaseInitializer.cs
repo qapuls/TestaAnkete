@@ -83,10 +83,31 @@ public static class DemoSeeder
         "Alex Example", "Maria Sample", "Ivan Testov", "Laura Demo", "Peter Placeholder", "Anna Fictive", "Jonas Mock", "Elena Specimen"
     };
 
+    /// <summary>
+    /// Demo databases created before the shared library existed (schema 1) have an empty library.
+    /// Marks the demo security test as a template once, so the feature can be tried right after an upgrade.
+    /// </summary>
+    private static async Task MarkDemoTemplateAsync(ExamDbContext db)
+    {
+        const string flag = "Demo.TemplateMarked";
+        if (await db.Settings.AnyAsync(s => s.Key == flag)) return;
+        if (!await db.Tests.AnyAsync(t => t.IsSharedTemplate))
+        {
+            var test = await db.Tests.FirstOrDefaultAsync(t => t.Title == "Information Security Fundamentals" && !t.IsDeleted);
+            if (test is not null) test.IsSharedTemplate = true;
+        }
+        db.Settings.Add(new AppSetting { Key = flag, Value = "1" });
+        await db.SaveChangesAsync();
+    }
+
     public static async Task<bool> SeedIfEmptyAsync(IDbContextFactory<ExamDbContext> factory, PasswordHasher hasher)
     {
         await using var db = await factory.CreateDbContextAsync();
-        if (await db.Users.AnyAsync()) return false;
+        if (await db.Users.AnyAsync())
+        {
+            await MarkDemoTemplateAsync(db);
+            return false;
+        }
         var now = DateTime.UtcNow;
 
         foreach (var a in Accounts)

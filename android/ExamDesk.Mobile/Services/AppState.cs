@@ -47,18 +47,42 @@ public static class AppState
     public static async Task<IExamBackend> ConnectAsync()
     {
         if (Backend is not null) return Backend;
-        if (UseServer && Uri.TryCreate(ServerUrl, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps)
-            Backend = new RemoteBackend(ServerUrl);
-        else
-            Backend = await Task.Run(() => LocalBackend.CreateAsync(DemoDatabase));
-        return Backend;
+        // One shared task: the login screen starts it early (the demo database is created in the background
+        // while the user types), the sign-in button simply awaits the same task.
+        var task = _connecting ??= CreateAsync();
+        try
+        {
+            var result = await task;
+            // Connection settings changed while this was starting: use the new settings instead.
+            if (!ReferenceEquals(_connecting, task)) return await ConnectAsync();
+            Backend = result;
+            return result;
+        }
+        catch
+        {
+            if (ReferenceEquals(_connecting, task)) _connecting = null; // allow a retry
+            throw;
+        }
     }
+
+    private static Task<IExamBackend>? _connecting;
+
+    private static async Task<IExamBackend> CreateAsync()
+    {
+        if (UseServer && Uri.TryCreate(ServerUrl, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps)
+            return new RemoteBackend(ServerUrl);
+        return await Task.Run(() => LocalBackend.CreateAsync(DemoDatabase));
+    }
+
+    /// <summary>Starts connecting in the background; errors are reported later by <see cref="ConnectAsync"/>.</summary>
+    public static void Prewarm() => _ = ConnectAsync().ContinueWith(t => _ = t.Exception, TaskScheduler.Default);
 
     /// <summary>Forget the current backend (after changing the connection settings).</summary>
     public static void Reset()
     {
         (Backend as IDisposable)?.Dispose();
         Backend = null;
+        _connecting = null;
     }
 
     public static IExamBackend Api => Backend ?? throw new InvalidOperationException("Not connected");

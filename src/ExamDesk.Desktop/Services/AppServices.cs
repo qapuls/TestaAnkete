@@ -66,6 +66,8 @@ public static class AppServices
     public static AppSettings Settings { get; set; } = new();
     public static IExamBackend Backend { get; set; } = null!;
     public static LocalBackupService? Backup { get; set; }
+    /// <summary>Set when the local database was found damaged at start-up and repaired (shown once to the user).</summary>
+    public static RepairResult? Repair { get; set; }
     public static MainViewModel Main { get; set; } = null!;
 
     public static async Task<IExamBackend> CreateBackendAsync()
@@ -75,8 +77,14 @@ public static class AppServices
             Backup = null;
             return new RemoteBackend(Settings.ServerUrl);
         }
-        var local = await LocalBackend.CreateAsync(AppPaths.DemoDatabase);
         Backup = new LocalBackupService(AppPaths.DemoDatabase, AppPaths.BackupDir);
+        try
+        {
+            Repair = Backup.RepairIfDamaged();
+            if (Repair is not null) Log.Error($"Damaged database moved to {Repair.DamagedFile}; restored from {Repair.RestoredFrom ?? "(none, new database)"}", null);
+        }
+        catch (Exception ex) { Log.Error("Database check failed", ex); }
+        var local = await LocalBackend.CreateAsync(AppPaths.DemoDatabase);
         try { Backup.RunScheduled(); } catch (Exception ex) { Log.Error("Scheduled backup failed", ex); }
         return local;
     }

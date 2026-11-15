@@ -3,21 +3,17 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:loc="clr-namespace:ExamDesk.Desktop.Services"
              xmlns:ui="clr-namespace:ExamDesk.Desktop.Controls">
-    <Grid Margin="36,0,36,24">
+    <!-- On short windows the page scrolls so the table keeps a usable height -->
+    <ScrollViewer x:Name="PageScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+    <Grid Margin="36,0,36,0" MinHeight="560" Height="{Binding ViewportHeight, ElementName=PageScroll}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
-        <Border Style="{StaticResource Card}" Padding="18,14" Margin="0,0,0,14">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="160"/>
-                    <ColumnDefinition Width="160"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <StackPanel Margin="0,0,12,0">
+        <Border Style="{StaticResource Card}" Padding="18,14,6,4" Margin="0,0,0,14">
+            <!-- Filters wrap onto several lines on narrow windows -->
+            <WrapPanel>
+                <StackPanel Width="230" Margin="0,0,12,10">
                     <TextBlock Text="{loc:Loc Common.Search}" Style="{StaticResource Text.Label}"/>
                     <TextBox Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" ui:Ui.Placeholder="{loc:Loc Audit.SearchHint}">
                         <TextBox.InputBindings>
@@ -25,38 +21,38 @@
                         </TextBox.InputBindings>
                     </TextBox>
                 </StackPanel>
-                <StackPanel Grid.Column="1" Margin="0,0,12,0">
+                <StackPanel Width="200" Margin="0,0,12,10">
                     <TextBlock Text="{loc:Loc Audit.Category}" Style="{StaticResource Text.Label}"/>
                     <ComboBox ItemsSource="{Binding Categories}" SelectedItem="{Binding Category}" DisplayMemberPath="Label"/>
                 </StackPanel>
-                <StackPanel Grid.Column="2" Margin="0,0,12,0">
+                <StackPanel Width="160" Margin="0,0,12,10">
                     <TextBlock Text="{loc:Loc Results.From}" Style="{StaticResource Text.Label}"/>
                     <DatePicker SelectedDate="{Binding From}"/>
                 </StackPanel>
-                <StackPanel Grid.Column="3" Margin="0,0,12,0">
+                <StackPanel Width="160" Margin="0,0,12,10">
                     <TextBlock Text="{loc:Loc Results.To}" Style="{StaticResource Text.Label}"/>
                     <DatePicker SelectedDate="{Binding To}"/>
                 </StackPanel>
-                <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Bottom">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" Margin="0,0,12,10">
                     <CheckBox Content="{loc:Loc Audit.OnlyFailures}" IsChecked="{Binding OnlyFailures}" Margin="0,0,14,0" VerticalAlignment="Center"/>
                     <Button Content="{loc:Loc Common.Clear}" Command="{Binding ClearCommand}" Margin="0,0,8,0"/>
                     <Button Style="{StaticResource Btn.Primary}" Content="{loc:Loc Common.Search}" ui:Ui.Icon="&#xE721;" Command="{Binding SearchCommand}"/>
                 </StackPanel>
-            </Grid>
+            </WrapPanel>
         </Border>
 
-        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="20,12">
+        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="20,12" Margin="0,0,0,24">
             <DataGrid ItemsSource="{Binding Entries}" RowHeight="40">
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="{loc:Loc Audit.Col.Time}" Binding="{Binding Timestamp, Converter={StaticResource LocalTime}, ConverterParameter='yyyy-MM-dd HH:mm:ss'}" Width="150" SortMemberPath="Timestamp"/>
                     <DataGridTextColumn Header="{loc:Loc Audit.Col.Category}" Binding="{Binding Category, Converter={StaticResource EnumLoc}}" Width="170" ui:DataGridHelper.HideBelow="820"/>
-                    <DataGridTemplateColumn Header="{loc:Loc Audit.Col.Action}" Width="190" SortMemberPath="Action">
+                    <DataGridTemplateColumn Header="{loc:Loc Audit.Col.Action}" Width="230" SortMemberPath="Action">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
-                                <StackPanel Orientation="Horizontal">
-                                    <Ellipse Width="8" Height="8" Fill="{Binding Success, Converter={StaticResource AuditBrush}}" Margin="0,0,8,0"/>
-                                    <TextBlock Text="{Binding Action}" FontWeight="SemiBold"/>
-                                </StackPanel>
+                                <DockPanel ToolTip="{Binding Action}">
+                                    <Ellipse DockPanel.Dock="Left" Width="8" Height="8" Fill="{Binding Success, Converter={StaticResource AuditBrush}}" Margin="0,0,8,0"/>
+                                    <TextBlock Text="{Binding Action, Converter={StaticResource KeyLoc}, ConverterParameter=AuditAction.}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                </DockPanel>
                             </DataTemplate>
                         </DataGridTemplateColumn.CellTemplate>
                     </DataGridTemplateColumn>
@@ -67,4 +63,5 @@
             </DataGrid>
         </Border>
     </Grid>
+    </ScrollViewer>
 </UserControl>

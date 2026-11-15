@@ -108,7 +108,7 @@ public sealed partial class ResultsViewModel : PageViewModel
         if (path is null) return;
         try
         {
-            File.WriteAllBytes(path, format == "csv" ? ResultExporter.ToCsv(Rows, columns) : ResultExporter.ToXlsx(Rows, columns, L.T("Results.Title")));
+            File.WriteAllBytes(path, format == "csv" ? ResultExporter.ToCsv(Rows, columns, Localizer.Regional) : ResultExporter.ToXlsx(Rows, columns, L.T("Results.Title")));
             Dialogs.Success(L.F("Common.SavedTo", path));
         }
         catch (IOException ex) { Dialogs.Error(ex.Message); }

@@ -193,6 +193,19 @@ public class ExcelImportTests
         Assert.True(xlsx.Length > 1000);
     }
 
+    [Fact]
+    public void Csv_export_follows_regional_separators()
+    {
+        var rows = new[] { new ExamDesk.Core.Contracts.ResultRowDto { StudentName = "Jānis Bērziņš", Username = "a;b", TestTitle = "T", Correct = 1, Total = 2, Percent = 72.5 } };
+        var lv = new System.Globalization.CultureInfo("lv-LV");
+        lv.TextInfo.ListSeparator = ";";
+        var csv = Encoding.UTF8.GetString(ResultExporter.ToCsv(rows, ResultExporter.DefaultColumns(k => k), lv));
+        var line = csv.Split('\n')[1];
+        Assert.Contains("Jānis Bērziņš;", line);
+        Assert.Contains(";72,5", line);
+        Assert.Contains("\"a;b\"", line);
+    }
+
     internal static byte[] Workbook(string[] headers, params object[][] rows)
     {
         using var wb = new XLWorkbook();

@@ -31,10 +31,22 @@ public class TeacherTests
         Assert.Equal(ApiErrorCode.Forbidden, (await Assert.ThrowsAsync<ApiException>(() => env.Api.GetTestAsync(teacher, foreign))).Code);
         await Assert.ThrowsAsync<ApiException>(() => env.Api.SaveTestAsync(teacher, new TestDetailDto { Id = foreign, Title = "hijack" }));
         await Assert.ThrowsAsync<ApiException>(() => env.Api.DeleteTestAsync(teacher, foreign));
-        await Assert.ThrowsAsync<ApiException>(() => env.Api.CreateAccessCodeAsync(teacher, new AccessCodeRequest { TestId = foreign, ValidMinutes = 10 }));
+
+        // As supervisor the teacher may hand out codes for a published test, and sees / revokes only their own codes.
+        var testAdmin = await env.LoginAsync("testadmin");
+        var adminCode = await env.Api.CreateAccessCodeAsync(testAdmin, new AccessCodeRequest { TestId = foreign, ValidMinutes = 10 });
+        var teacherCode = await env.Api.CreateAccessCodeAsync(teacher, new AccessCodeRequest { TestId = foreign, ValidMinutes = 10 });
+        Assert.Equal(teacherCode.Id, Assert.Single(await env.Api.GetAccessCodesAsync(teacher, foreign)).Id);
+        Assert.Equal(2, (await env.Api.GetAccessCodesAsync(testAdmin, foreign)).Count);
+        Assert.Equal(ApiErrorCode.Forbidden, (await Assert.ThrowsAsync<ApiException>(() => env.Api.RevokeAccessCodeAsync(teacher, adminCode.Id))).Code);
+        await env.Api.RevokeAccessCodeAsync(teacher, teacherCode.Id);
+
+        // ... but not for someone else's draft.
+        var draft = await env.Api.SaveTestAsync(testAdmin, new TestDetailDto { Title = "Admin draft" });
+        Assert.Equal(ApiErrorCode.Forbidden, (await Assert.ThrowsAsync<ApiException>(() =>
+            env.Api.CreateAccessCodeAsync(teacher, new AccessCodeRequest { TestId = draft.Id, ValidMinutes = 10 }))).Code);
 
         // The test administrator still manages everything, including the teacher's test.
-        var testAdmin = await env.LoginAsync("testadmin");
         Assert.True((await env.Api.GetTestsAsync(testAdmin)).All(t => t.CanEdit));
         await env.Api.RevokeAccessCodeAsync(testAdmin, code.Id);
 

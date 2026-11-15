@@ -1,0 +1,120 @@
+<UserControl x:Class="ExamDesk.Desktop.Views.AccessCodesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="clr-namespace:ExamDesk.Desktop.Services"
+             xmlns:ui="clr-namespace:ExamDesk.Desktop.Controls">
+    <Grid Margin="36,0,36,24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="380"/>
+            <ColumnDefinition Width="16"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Which test -->
+        <DockPanel Grid.ColumnSpan="3" Margin="0,0,0,16">
+            <Button DockPanel.Dock="Left" Style="{StaticResource Btn.Icon}" ui:Ui.Icon="&#xE72B;" Command="{Binding BackCommand}" Margin="0,0,12,0"
+                    ToolTip="{loc:Loc Common.Back}" AutomationProperties.Name="{loc:Loc Common.Back}" VerticalAlignment="Center"/>
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="{Binding TestTitle}" Style="{StaticResource Text.H3}" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Text="{Binding TestInfo}" Style="{StaticResource Text.Muted}" Visibility="{Binding TestInfo, Converter={StaticResource HasVis}}"/>
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Generate + current QR -->
+        <Border Grid.Row="1" Style="{StaticResource Card}" Padding="0">
+            <ScrollViewer>
+                <StackPanel Margin="24">
+                    <TextBlock Text="{loc:Loc Access.Text}" Style="{StaticResource Text.Muted}" Margin="0,0,0,16"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="{loc:Loc Access.Validity}" Style="{StaticResource Text.Label}"/>
+                            <ComboBox ItemsSource="{Binding ValidityChoices}" SelectedItem="{Binding CodeValidity}" DisplayMemberPath="Label"/>
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="{loc:Loc Access.MaxUses}" Style="{StaticResource Text.Label}"/>
+                            <TextBox Text="{Binding CodeMaxUses, UpdateSourceTrigger=PropertyChanged}"/>
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock Text="{loc:Loc Editor.ZeroUnlimited}" Style="{StaticResource Text.Muted}" FontSize="12" Margin="0,4,0,0"/>
+                    <Button Style="{StaticResource Btn.Primary}" Content="{loc:Loc Access.Generate}" ui:Ui.Icon="&#xED14;" Margin="0,16,0,0"
+                            HorizontalAlignment="Left" Command="{Binding GenerateCodeCommand}"/>
+
+                    <Border Style="{StaticResource Card.Flat}" Margin="0,20,0,0" Padding="18" Visibility="{Binding CurrentCode, Converter={StaticResource HasVis}}">
+                        <StackPanel HorizontalAlignment="Center">
+                            <Border Background="White" CornerRadius="10" Padding="6" HorizontalAlignment="Center">
+                                <Image Source="{Binding QrImage}" Width="230" Height="230" RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                            </Border>
+                            <TextBlock Text="{Binding CurrentCode.Code}" FontFamily="Consolas" FontSize="30" FontWeight="Bold" HorizontalAlignment="Center"
+                                       Foreground="{DynamicResource Brush.Text}" Margin="0,14,0,2"/>
+                            <TextBlock HorizontalAlignment="Center" Style="{StaticResource Text.Muted}" FontSize="12">
+                                <Run Text="{loc:Loc Access.ValidUntil}"/> <Run Text="{Binding CurrentCode.ValidUntil, Converter={StaticResource LocalTime}, Mode=OneWay}"/>
+                            </TextBlock>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,14,0,0">
+                                <Button Content="{loc:Loc Access.Copy}" ui:Ui.Icon="&#xE8C8;" Command="{Binding CopyCodeCommand}" Margin="0,0,8,0"/>
+                                <Button Content="{loc:Loc Access.SaveQr}" ui:Ui.Icon="&#xE74E;" Command="{Binding SaveQrCommand}"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+
+        <!-- History -->
+        <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource Card}" Padding="20,14">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="{loc:Loc Access.History}" Style="{StaticResource Text.H3}" Margin="0,0,0,8"/>
+                <Grid>
+                    <DataGrid ItemsSource="{Binding Codes}">
+                        <DataGrid.InputBindings>
+                            <MouseBinding Gesture="LeftDoubleClick" Command="{Binding SelectCodeCommand}"
+                                          CommandParameter="{Binding SelectedItem, RelativeSource={RelativeSource AncestorType=DataGrid}}"/>
+                        </DataGrid.InputBindings>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="{loc:Loc Access.Code}" Binding="{Binding Code}" Width="100" FontFamily="Consolas"/>
+                            <DataGridTextColumn Header="{loc:Loc Access.ValidUntil}" Binding="{Binding ValidUntil, Converter={StaticResource LocalTime}}" Width="*"/>
+                            <DataGridTextColumn Header="{loc:Loc Access.Used}" Width="90">
+                                <DataGridTextColumn.Binding>
+                                    <MultiBinding StringFormat="{}{0} / {1}">
+                                        <Binding Path="UsedCount"/>
+                                        <Binding Path="MaxUses" Converter="{StaticResource Unlimited}"/>
+                                    </MultiBinding>
+                                </DataGridTextColumn.Binding>
+                            </DataGridTextColumn>
+                            <DataGridTemplateColumn Width="96">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock x:Name="Rev" Text="{loc:Loc Access.Revoked}" Foreground="{DynamicResource Brush.TextMuted}" FontSize="12" VerticalAlignment="Center" Visibility="Collapsed"/>
+                                            <Button x:Name="Show" Style="{StaticResource Btn.Icon}" ui:Ui.Icon="&#xED14;" ToolTip="{loc:Loc Access.Show}"
+                                                    Command="{Binding DataContext.SelectCodeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
+                                            <Button x:Name="Revoke" Style="{StaticResource Btn.Icon}" ui:Ui.Icon="&#xE711;" ToolTip="{loc:Loc Access.Revoke}" Foreground="{DynamicResource Brush.Danger}"
+                                                    Command="{Binding DataContext.RevokeCodeCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
+                                        </StackPanel>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding IsRevoked}" Value="True">
+                                                <Setter TargetName="Rev" Property="Visibility" Value="Visible"/>
+                                                <Setter TargetName="Show" Property="Visibility" Value="Collapsed"/>
+                                                <Setter TargetName="Revoke" Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                    <TextBlock Text="—" Style="{StaticResource Text.Muted}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Visibility="{Binding Codes.Count, Converter={StaticResource HasVis}, ConverterParameter=invert}"/>
+                </Grid>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

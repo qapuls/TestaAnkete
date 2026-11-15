@@ -218,10 +218,19 @@ public static class DataGridHelper
     public static double GetHideBelow(DependencyObject d) => (double)d.GetValue(HideBelowProperty);
     public static void SetHideBelow(DependencyObject d, double v) => d.SetValue(HideBelowProperty, v);
 
+    /// <summary>Plain text cells end with "…" instead of being cut off mid-letter.</summary>
+    private static readonly Style TrimmedText = new(typeof(TextBlock), DataGridTextColumn.DefaultElementStyle)
+    {
+        Setters = { new Setter(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis) }
+    };
+
     private static void Apply(DataGrid grid)
     {
         foreach (var c in grid.Columns)
+        {
             if (c.Width.IsAbsolute && c.MinWidth < c.Width.Value) c.MinWidth = c.Width.Value;
+            if (c is DataGridTextColumn text && (text.ElementStyle is null || ReferenceEquals(text.ElementStyle, DataGridTextColumn.DefaultElementStyle))) text.ElementStyle = TrimmedText;
+        }
         UpdateVisibility(grid);
     }
 
