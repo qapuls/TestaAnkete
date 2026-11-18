@@ -4,9 +4,14 @@ ExamDesk ir programma studentu testēšanai uz Windows 10/11 (x64) un Android. P
 
 ## Instalācija
 
-**Windows:** `dist\ExamDesk-Setup-1.0.0-x64.exe`
+**Windows** — divas atsevišķas programmas:
 
-.NET atsevišķi nav jāinstalē. Demonstrācijas režīmā tiek izmantota SQLite datubāze.
+- `dist\ExamDesk-Setup-1.0.0-x64.exe` — **ExamDesk**, pilnā versija lietotājiem. Strādā ar skolas serveri un datubāzi; pirmajā palaišanā jāievada servera adrese.
+- `dist\ExamDeskDemo_Admin-Setup-1.0.0-x64.exe` — **ExamDesk Demo**, demonstrācija bez servera: sava datubāze ar izdomātiem datiem un demo kontiem (arī administratoram, kurš redz visu).
+
+Abas var uzstādīt vienā datorā.
+
+.NET atsevišķi nav jāinstalē. Instalators nav parakstīts ar koda parakstīšanas sertifikātu, tāpēc Windows var parādīt brīdinājumu „Windows aizsargāja jūsu datoru” — jāspiež **Papildinformācija → Tomēr palaist**.
 
 **Android:** `dist/ExamDesk-1.0.0.apk`
 
@@ -69,7 +74,7 @@ Android lietotne atbalsta arī `examdesk://join/KODS` saites. Pieejama gaišā u
 
 Nepieciešams .NET 10 SDK un Inno Setup 6.
 
-Windows instalatora izveide:
+Windows instalatoru izveide (abas versijas):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File installer\build-installer.ps1

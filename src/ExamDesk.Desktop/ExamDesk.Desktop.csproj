@@ -12,6 +12,11 @@
     <Platforms>x64</Platforms>
     <PlatformTarget>x64</PlatformTarget>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- Edition: Demo (own local database, demo accounts) or Full (works only with the school server). -->
+    <Edition Condition="'$(Edition)' == ''">Demo</Edition>
+    <DefineConstants Condition="'$(Edition)' == 'Full'">$(DefineConstants);FULL_EDITION</DefineConstants>
+    <Product Condition="'$(Edition)' == 'Full'">ExamDesk</Product>
+    <Product Condition="'$(Edition)' != 'Full'">ExamDesk Demo</Product>
   </PropertyGroup>
 
   <ItemGroup>

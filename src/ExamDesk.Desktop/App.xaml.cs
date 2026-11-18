@@ -12,7 +12,7 @@ namespace ExamDesk.Desktop;
 
 public partial class App : Application
 {
-    private static readonly string InstanceKey = "ExamDesk." + Environment.UserName;
+    private static readonly string InstanceKey = "ExamDesk." + (Edition.IsFull ? "Full." : "") + Environment.UserName;
     private static Mutex? _mutex;
 
     protected override async void OnStartup(StartupEventArgs e)
@@ -41,7 +41,7 @@ public partial class App : Application
         AppServices.Settings.Language = Localizer.Instance.CurrentCode;
         AppServices.Settings.Save();
         ThemeService.Apply(AppServices.Settings.Theme);
-        Log.Info($"ExamDesk {typeof(App).Assembly.GetName().Version} starting, language={language}, mode={AppServices.Settings.Mode}");
+        Log.Info($"{Edition.ProductName} {typeof(App).Assembly.GetName().Version} starting, language={language}, mode={AppServices.Settings.Mode}");
 
         var main = new MainViewModel();
         var window = new MainWindow { DataContext = main };
@@ -58,7 +58,7 @@ public partial class App : Application
         {
             Log.Error("Backend initialization failed", ex);
             Dialogs.Error(L.T("Startup.BackendFailed") + Environment.NewLine + ex.Message);
-            AppServices.Settings.Mode = ConnectionMode.Demo;
+            if (Edition.IsFull) { AppServices.Settings.ServerUrl = "https://"; AppServices.Settings.ServerCertificatePin = null; }
             AppServices.Backend = await Task.Run(AppServices.CreateBackendAsync);
         }
         main.ShowLogin();

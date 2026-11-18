@@ -56,12 +56,24 @@ public static class Loc
     {
         ApiException { Code: ApiErrorCode.PasswordPolicy, Detail: { } d } =>
             T("Error.PasswordPolicy") + "\n" + string.Join("\n", d.Split(';').Select(k => "• " + T(k))),
-        ApiException { Code: ApiErrorCode.Validation, Detail: { } d } => T("Error.Validation") + " " + F("Error.ValidationField", d),
+        ApiException { Code: ApiErrorCode.Validation, Detail: { } d } => ValidationText(d),
+        ApiException { Code: ApiErrorCode.Conflict, Detail: { } d } when Has("Conflict." + d) => T("Conflict." + d),
         ApiException { Code: ApiErrorCode.ActiveAttemptExists, Detail: { } d } => F("Error.ActiveAttemptExistsNamed", d),
         ApiException api => T($"Error.{api.Code}"),
         HttpRequestException or TaskCanceledException => T("Error.ServerUnavailable"),
         _ => T("Error.Unexpected") + "\n" + ex.Message
     };
+
+    private static bool Has(string key) => T(key) != key;
+
+    /// <summary>Server validation codes ("Title", "Question 3: NoCorrect") as plain sentences.</summary>
+    private static string ValidationText(string detail)
+    {
+        var m = System.Text.RegularExpressions.Regex.Match(detail, @"^Question (\d+): (\w+)$");
+        if (m.Success && Has("Validation.Question." + m.Groups[2].Value))
+            return F("Validation.Question." + m.Groups[2].Value, m.Groups[1].Value);
+        return Has("Validation." + detail) ? T("Validation." + detail) : T("Error.Validation") + " " + F("Error.ValidationField", detail);
+    }
 
     private static Dictionary<string, string> Load(string code)
     {

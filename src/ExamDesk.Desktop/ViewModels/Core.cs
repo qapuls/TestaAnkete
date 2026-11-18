@@ -164,7 +164,7 @@ public sealed partial class LoginViewModel : ViewModelBase
     [ObservableProperty] private string? _infoMessage;
     [ObservableProperty] private string? _pendingCode;
     [ObservableProperty] private bool _showConnection;
-    [ObservableProperty] private ConnectionMode _mode = AppServices.Settings.Mode;
+    [ObservableProperty] private ConnectionMode _mode = Edition.Mode;
     [ObservableProperty] private string _serverUrl = AppServices.Settings.ServerUrl;
     [ObservableProperty] private string _certificatePin = AppServices.Settings.ServerCertificatePin is { Length: 64 } p ? RemoteBackend.FormatPin(p) : "";
     [ObservableProperty] private string? _connectionStatus;
@@ -173,11 +173,21 @@ public sealed partial class LoginViewModel : ViewModelBase
     {
         InfoMessage = message;
         PendingCode = AppServices.Main.PendingAccessCode;
+        if (Edition.IsFull && !AppServices.ServerConfigured)
+        {
+            // First start of the full version: nothing works until the school server is set.
+            ShowConnection = true;
+            InfoMessage ??= L.T("Login.SetupServer");
+        }
         Localizer.Instance.LanguageChanged += (_, _) => OnPropertyChanged(nameof(Endpoint));
     }
 
     public bool IsDemo => Backend.IsDemo;
-    public string Endpoint => Backend.IsDemo ? L.T("Login.DemoDatabase") : Backend.Endpoint;
+    /// <summary>Server settings exist only in the full edition; the demo edition always uses its own database.</summary>
+    public bool CanChangeConnection => Edition.IsFull;
+    public bool IsConnectionReady => !Edition.IsFull || AppServices.ServerConfigured;
+    public string Endpoint => Backend.IsDemo ? L.T("Login.DemoDatabase")
+        : AppServices.ServerConfigured ? Backend.Endpoint : L.T("Login.ServerNotSet");
     public IReadOnlyList<Data.DemoSeeder.DemoAccount> DemoAccounts => Data.DemoSeeder.Accounts;
     public List<LanguageChoice> LanguageChoices { get; } = LanguageChoice.Build();
 
@@ -201,6 +211,12 @@ public sealed partial class LoginViewModel : ViewModelBase
     private async Task LoginAsync()
     {
         ErrorMessage = null;
+        if (Edition.IsFull && !AppServices.ServerConfigured)
+        {
+            ErrorMessage = L.T("Login.ServerNotSet");
+            ShowConnection = true;
+            return;
+        }
         if (string.IsNullOrWhiteSpace(Username) || string.IsNullOrEmpty(Password))
         {
             ErrorMessage = L.T("Login.Required");
@@ -248,7 +264,7 @@ public sealed partial class LoginViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private void ToggleConnection() => ShowConnection = !ShowConnection;
+    private void ToggleConnection() => ShowConnection = Edition.IsFull && !ShowConnection;
 
     [RelayCommand]
     private async Task TestConnectionAsync()
@@ -256,7 +272,6 @@ public sealed partial class LoginViewModel : ViewModelBase
         ConnectionStatus = L.T("Login.Connecting");
         try
         {
-            if (Mode == ConnectionMode.Demo) { ConnectionStatus = L.T("Login.DemoReady"); return; }
             var url = ServerUrl.Trim();
             var pin = RemoteBackend.NormalizePin(CertificatePin);
             if (new Uri(url).Scheme == Uri.UriSchemeHttps)
@@ -293,9 +308,13 @@ public sealed partial class LoginViewModel : ViewModelBase
     {
         await RunAsync(async () =>
         {
-            if (Mode == ConnectionMode.Server)
-                _ = new Uri(ServerUrl); // validated again by RemoteBackend
-            AppServices.Settings.Mode = Mode;
+            if (!Edition.IsFull) return;
+            if (!Uri.TryCreate(ServerUrl.Trim(), UriKind.Absolute, out var url) || url.Scheme != Uri.UriSchemeHttps || url.Host.Length == 0)
+            {
+                ConnectionStatus = L.T("Login.ServerUrlInvalid");
+                return;
+            }
+            AppServices.Settings.Mode = Edition.Mode;
             AppServices.Settings.ServerUrl = ServerUrl.Trim();
             AppServices.Settings.ServerCertificatePin = Mode == ConnectionMode.Server ? RemoteBackend.NormalizePin(CertificatePin) : null;
             var backend = await AppServices.CreateBackendAsync();
@@ -304,6 +323,9 @@ public sealed partial class LoginViewModel : ViewModelBase
             AppServices.Settings.Save();
             ShowConnection = false;
             OnPropertyChanged(nameof(IsDemo));
+            if (InfoMessage == L.T("Login.SetupServer")) InfoMessage = null;
+            ErrorMessage = null;
+            OnPropertyChanged(nameof(IsConnectionReady));
             OnPropertyChanged(nameof(Endpoint));
         });
     }

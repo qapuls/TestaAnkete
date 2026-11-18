@@ -1,15 +1,30 @@
 ﻿; ExamDesk — Windows 10/11 x64 installer (Inno Setup 6)
 ; Build:  installer\build-installer.ps1   (publishes the app, then compiles this script)
 
-#define AppName "ExamDesk"
+; Two editions from one script:  ISCC /DEdition=Demo  (default)  or  ISCC /DEdition=Full
+#ifndef Edition
+  #define Edition "Demo"
+#endif
+#if Edition == "Full"
+  ; the full version keeps the original AppId and folder, so earlier installations are upgraded in place
+  #define AppName "ExamDesk"
+  #define AppGuid "{{6B1C2E4A-8D2F-4E53-9F6B-3A7C1E5D9B21}"
+  #define OutName "ExamDesk-Setup"
+  #define AppExe "ExamDesk.exe"
+#else
+  ; demo for trying everything (incl. the administrator role) without a server
+  #define AppName "ExamDesk Demo"
+  #define AppGuid "{{2F4B8C1D-6A3E-4F07-B5D2-8E1C9A7F3B64}"
+  #define OutName "ExamDeskDemo_Admin-Setup"
+  #define AppExe "ExamDeskDemo_Admin.exe"
+#endif
 #define AppVersion "1.0.0"
 #define AppPublisher "ExamDesk"
-#define AppExe "ExamDesk.exe"
-#define SourceDir "..\publish\ExamDesk"
+#define SourceDir "..\publish\ExamDesk-" + Edition
 
 [Setup]
-; A fixed AppId lets newer versions upgrade the existing installation in place.
-AppId={{6B1C2E4A-8D2F-4E53-9F6B-3A7C1E5D9B21}
+; A fixed AppId per edition lets newer versions upgrade in place; both editions can be installed side by side.
+AppId={#AppGuid}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
@@ -24,7 +39,7 @@ DisableProgramGroupPage=yes
 UninstallDisplayIcon={app}\{#AppExe}
 UninstallDisplayName={#AppName}
 OutputDir=..\dist
-OutputBaseFilename=ExamDesk-Setup-{#AppVersion}-x64
+OutputBaseFilename={#OutName}-{#AppVersion}-x64
 SetupIconFile=assets\ExamDesk.ico
 WizardStyle=modern
 WizardSizePercent=110
@@ -51,9 +66,9 @@ Name: "lv"; MessagesFile: "compiler:Default.isl,Latvian.isl"
 Name: "ru"; MessagesFile: "compiler:Languages\Russian.isl"
 
 [CustomMessages]
-en.LaunchApp=Launch ExamDesk
-lv.LaunchApp=Palaist ExamDesk
-ru.LaunchApp=Запустить ExamDesk
+en.LaunchApp=Launch {#AppName}
+lv.LaunchApp=Palaist {#AppName}
+ru.LaunchApp=Запустить {#AppName}
 en.DesktopIcon=Create a desktop shortcut
 lv.DesktopIcon=Izveidot saīsni darbvirsmā
 ru.DesktopIcon=Создать ярлык на рабочем столе
@@ -68,7 +83,9 @@ ru.AppComment=Программа тестирования студентов
 Name: "desktopicon"; Description: "{cm:DesktopIcon}"; GroupDescription: "{cm:Shortcuts}"
 
 [Files]
-Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#SourceDir}\*"; Excludes: "\ExamDesk.exe"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+; the program file gets the edition's name (ExamDesk.exe / ExamDeskDemo_Admin.exe)
+Source: "{#SourceDir}\ExamDesk.exe"; DestDir: "{app}"; DestName: "{#AppExe}"; Flags: ignoreversion
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"; Comment: "{cm:AppComment}"

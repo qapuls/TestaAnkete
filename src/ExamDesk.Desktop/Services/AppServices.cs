@@ -29,13 +29,15 @@ public sealed class AppSettings
 
     public static AppSettings Load()
     {
+        var settings = new AppSettings();
         try
         {
             if (File.Exists(AppPaths.SettingsFile))
-                return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(AppPaths.SettingsFile)) ?? new();
+                settings = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(AppPaths.SettingsFile)) ?? new();
         }
         catch (Exception ex) { Log.Error("Settings file is corrupt; defaults are used", ex); }
-        return new AppSettings();
+        settings.Mode = Edition.Mode; // each edition works in exactly one mode
+        return settings;
     }
 
     public void Save()
@@ -53,8 +55,8 @@ public sealed class AppSettings
 
 public static class AppPaths
 {
-    public static string RoamingDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ExamDesk");
-    public static string LocalDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ExamDesk");
+    public static string RoamingDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Edition.DataFolder);
+    public static string LocalDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Edition.DataFolder);
     public static string SettingsFile => Path.Combine(RoamingDir, "settings.json");
     public static string DemoDatabase => Path.Combine(LocalDir, "examdesk-demo.db");
     public static string BackupDir => Path.Combine(LocalDir, "Backups");
@@ -72,12 +74,17 @@ public static class AppServices
     public static RepairResult? Repair { get; set; }
     public static MainViewModel Main { get; set; } = null!;
 
+    /// <summary>Full edition: a usable https:// server address has been saved.</summary>
+    public static bool ServerConfigured =>
+        Uri.TryCreate(Settings.ServerUrl?.Trim(), UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps && u.Host.Length > 0;
+
     public static async Task<IExamBackend> CreateBackendAsync()
     {
-        if (Settings.Mode == ConnectionMode.Server)
+        if (Edition.IsFull)
         {
             Backup = null;
-            return new RemoteBackend(Settings.ServerUrl, null, Settings.ServerCertificatePin);
+            // Until the server address is entered the login screen asks for it; the placeholder is never contacted.
+            return new RemoteBackend(ServerConfigured ? Settings.ServerUrl : "https://localhost", null, ServerConfigured ? Settings.ServerCertificatePin : null);
         }
         Backup = new LocalBackupService(AppPaths.DemoDatabase, AppPaths.BackupDir);
         try
@@ -150,9 +157,23 @@ public static class ErrorText
     {
         ApiException api when api.Code == ApiErrorCode.PasswordPolicy && api.Detail is { } d =>
             L.T("Error.PasswordPolicy") + Environment.NewLine + string.Join(Environment.NewLine, d.Split(';').Select(k => "• " + L.T(k))),
-        ApiException { Code: ApiErrorCode.Validation, Detail: { } d } => L.T("Error.Validation") + " " + L.F("Error.ValidationField", d),
+        ApiException { Code: ApiErrorCode.Validation, Detail: { } d } => ValidationText(d),
+        ApiException { Code: ApiErrorCode.Conflict, Detail: { } d } when Has("Conflict." + d) => L.T("Conflict." + d),
         ApiException { Code: ApiErrorCode.ActiveAttemptExists, Detail: { } d } => L.F("Error.ActiveAttemptExistsNamed", d),
         ApiException api => L.T($"Error.{api.Code}"),
         _ => L.T("Error.Unexpected") + Environment.NewLine + ex.Message
     };
+
+    private static bool Has(string key) => L.T(key) != key;
+
+    /// <summary>Server validation codes ("Title", "Question 3: NoCorrect") as plain sentences in the user's language.</summary>
+    private static string ValidationText(string detail)
+    {
+        var m = System.Text.RegularExpressions.Regex.Match(detail, @"^Question (\d+): (\w+)$");
+        if (m.Success && Has("Validation.Question." + m.Groups[2].Value))
+            return L.F("Validation.Question." + m.Groups[2].Value, m.Groups[1].Value);
+        return Has("Validation." + detail)
+            ? L.T("Validation." + detail)
+            : L.T("Error.Validation") + " " + L.F("Error.ValidationField", detail);
+    }
 }

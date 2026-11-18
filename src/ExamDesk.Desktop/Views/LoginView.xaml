@@ -52,7 +52,7 @@
         <!-- Brand (top-left) -->
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="32,26,0,0" IsHitTestVisible="False">
             <Image Source="pack://application:,,,/ExamDesk;component/Assets/logo.png" Width="34" Height="34"/>
-            <TextBlock Text="ExamDesk" Foreground="White" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,0,0,0"/>
+            <TextBlock Text="{x:Static loc:Edition.ProductName}" Foreground="White" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,0,0,0"/>
         </StackPanel>
 
         <!-- Language switcher (below the caption buttons) -->
@@ -140,22 +140,27 @@
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <Ellipse Width="8" Height="8" Fill="{DynamicResource Brush.Success}" VerticalAlignment="Center"/>
+                            <Ellipse Width="8" Height="8" VerticalAlignment="Center">
+                                <Ellipse.Style>
+                                    <Style TargetType="Ellipse">
+                                        <Setter Property="Fill" Value="{DynamicResource Brush.Success}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsConnectionReady}" Value="False">
+                                                <Setter Property="Fill" Value="{DynamicResource Brush.Warning}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Ellipse.Style>
+                            </Ellipse>
                             <TextBlock Grid.Column="1" Margin="10,0,8,0" VerticalAlignment="Center" FontSize="13" TextTrimming="CharacterEllipsis"
                                        Foreground="{DynamicResource Brush.TextMuted}" Text="{Binding Endpoint}" ToolTip="{Binding Endpoint}"/>
                             <Button Grid.Column="2" Style="{StaticResource Btn.Icon}" ui:Ui.Icon="&#xE713;" ToolTip="{loc:Loc Login.Connection}"
-                                    Command="{Binding ToggleConnectionCommand}"/>
+                                    Command="{Binding ToggleConnectionCommand}"
+                                    Visibility="{Binding CanChangeConnection, Converter={StaticResource BoolVis}}"/>
                         </Grid>
 
                         <Border Style="{StaticResource Card.Flat}" Margin="0,12,0,0" Padding="16" Visibility="{Binding ShowConnection, Converter={StaticResource BoolVis}}">
                             <StackPanel>
-                                <TextBlock Text="{loc:Loc Login.Mode}" Style="{StaticResource Text.Label}"/>
-                                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                                    <RadioButton Content="{loc:Loc Login.ModeDemo}" Margin="0,0,20,0"
-                                                 IsChecked="{Binding Mode, Converter={StaticResource EnumEq}, ConverterParameter=Demo}"/>
-                                    <RadioButton Content="{loc:Loc Login.ModeServer}"
-                                                 IsChecked="{Binding Mode, Converter={StaticResource EnumEq}, ConverterParameter=Server}"/>
-                                </StackPanel>
                                 <TextBlock Text="{loc:Loc Login.ServerUrl}" Style="{StaticResource Text.Label}"/>
                                 <TextBox Text="{Binding ServerUrl, UpdateSourceTrigger=PropertyChanged}" ui:Ui.Placeholder="https://exam.example.edu"
                                          IsEnabled="{Binding Mode, Converter={StaticResource EnumEq}, ConverterParameter=Server}"/>

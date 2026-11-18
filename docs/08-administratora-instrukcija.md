@@ -16,7 +16,7 @@ Tiesības pārbauda serveris (un demonstrācijā — tas pats biznesa slānis); 
 
 ## Instalēšana
 
-1. Palaidiet `ExamDesk-Setup-1.0.0-x64.exe`. Instalatora valoda tiek noteikta pēc Windows valodas, to var mainīt.
+1. Palaidiet `ExamDesk-Setup-1.0.0-x64.exe` (pilnā versija darbam ar serveri; demonstrācijai bez servera — `ExamDeskDemo_Admin-Setup-1.0.0-x64.exe`). Instalatora valoda tiek noteikta pēc Windows valodas, to var mainīt.
 2. Izvēlieties instalēšanas veidu (visiem lietotājiem — vajadzīgas administratora tiesības; vai tikai sev), mapi un
    vai izveidot saīsni darbvirsmā.
 3. Instalators pievieno programmu izvēlnei Start, reģistrē `examdesk://` saites (QR kodiem) un atinstalēšanu
