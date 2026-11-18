@@ -166,6 +166,7 @@ public sealed partial class LoginViewModel : ViewModelBase
     [ObservableProperty] private bool _showConnection;
     [ObservableProperty] private ConnectionMode _mode = AppServices.Settings.Mode;
     [ObservableProperty] private string _serverUrl = AppServices.Settings.ServerUrl;
+    [ObservableProperty] private string _certificatePin = AppServices.Settings.ServerCertificatePin is { Length: 64 } p ? RemoteBackend.FormatPin(p) : "";
     [ObservableProperty] private string? _connectionStatus;
 
     public LoginViewModel(string? message = null)
@@ -256,7 +257,30 @@ public sealed partial class LoginViewModel : ViewModelBase
         try
         {
             if (Mode == ConnectionMode.Demo) { ConnectionStatus = L.T("Login.DemoReady"); return; }
-            using var probe = new RemoteBackend(ServerUrl);
+            var url = ServerUrl.Trim();
+            var pin = RemoteBackend.NormalizePin(CertificatePin);
+            if (new Uri(url).Scheme == Uri.UriSchemeHttps)
+            {
+                // Look at the certificate first: an own (self-signed) school certificate must be confirmed once.
+                var cert = await RemoteBackend.InspectCertificateAsync(url);
+                if (pin is not null && !string.Equals(pin, cert.Fingerprint, StringComparison.OrdinalIgnoreCase))
+                {
+                    ConnectionStatus = L.F("Login.CertMismatch", RemoteBackend.FormatPin(cert.Fingerprint));
+                    return;
+                }
+                if (pin is null && !cert.IsTrusted)
+                {
+                    if (!Dialogs.Confirm(L.F("Login.TrustCertText", cert.Subject, RemoteBackend.FormatPin(cert.Fingerprint)),
+                            L.T("Login.TrustCertTitle"), L.T("Login.TrustCert")))
+                    {
+                        ConnectionStatus = L.T("Login.CertNotTrusted");
+                        return;
+                    }
+                    pin = cert.Fingerprint;
+                    CertificatePin = RemoteBackend.FormatPin(pin);
+                }
+            }
+            using var probe = new RemoteBackend(url, null, pin);
             var info = await probe.PingAsync();
             ConnectionStatus = L.F("Login.ServerOk", info.Version);
         }
@@ -273,6 +297,7 @@ public sealed partial class LoginViewModel : ViewModelBase
                 _ = new Uri(ServerUrl); // validated again by RemoteBackend
             AppServices.Settings.Mode = Mode;
             AppServices.Settings.ServerUrl = ServerUrl.Trim();
+            AppServices.Settings.ServerCertificatePin = Mode == ConnectionMode.Server ? RemoteBackend.NormalizePin(CertificatePin) : null;
             var backend = await AppServices.CreateBackendAsync();
             (AppServices.Backend as IDisposable)?.Dispose();
             AppServices.Backend = backend;

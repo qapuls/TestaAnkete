@@ -43,8 +43,9 @@ studenta klientam netiek nosūtīti līdz testa beigām, un tikai tad, ja pārsk
 
 ## Datu apmaiņa (TU 11.3)
 
-- HTTPS ar derīgu sertifikātu (nginx + Let's Encrypt), HSTS 365 dienas, HTTP → HTTPS novirzīšana.
-- Klients atsakās pieslēgties `http://` adresei (izņemot `localhost` izstrādei) un izmanto Windows sertifikātu pārbaudi.
+- HTTPS: vai nu servera paša sertifikāts (EC P-256, skolas tīkls / ZeroTier), vai Let's Encrypt (domēna režīms); HSTS 365 dienas, HTTP → HTTPS novirzīšana.
+- Klients atsakās pieslēgties `http://` adresei (izņemot `localhost` izstrādei).
+- **Sertifikāta piesaiste (pinning):** pirmajā savienojumā programma parāda servera sertifikāta SHA-256 nospiedumu, lietotājs to salīdzina ar `examdesk-ctl fingerprint` un apstiprina. Pēc tam Windows un Android klients pieņem **tikai** šo sertifikātu (`RemoteBackend.CreateHandler`); ja nospiedums nesakrīt, savienojums tiek pārtraukts un parādīts brīdinājums. Bez nospieduma tiek prasīts OS uzticams sertifikāts. Testi `TlsPinningTests` pārbauda abus gadījumus pret īstu Kestrel serveri.
 - Parametrizēti vaicājumi visur (EF Core); tests `Search_input_is_parameterized`.
 - Servera validācija visiem ievaddatiem (garumi, formāti, diapazoni, atbilžu ID piederība jautājumam, viena/vairāku atbilžu noteikums).
 - Pieprasījumu limiti uz IP: 600/min kopumā, 30/min pieteikšanās, paroles maiņas, MFA un koda ievadīšanas galapunktiem
@@ -61,6 +62,17 @@ studenta klientam netiek nosūtīti līdz testa beigām, un tikai tad, ja pārsk
 - Automātiska dzēšana atbilstoši glabāšanas termiņiem (skatīt 5. dokumentu); darbības tiek žurnalētas (`RetentionRun`, `UserAnonymized`).
 - Glabāšanas termiņi pirms ieviešanas jāsaskaņo ar organizācijas datu aizsardzības speciālistu.
 
+## Datu šifrēšana glabāšanā
+
+- 2FA (TOTP) noslēpumi datubāzē tiek šifrēti ar AES-256-GCM (`FieldProtector`, formāts `enc1:` + nonce + tag + šifrteksts). Atslēga `Security:DataKey` (256 biti) glabājas tikai servera vides failā `/etc/examdesk/examdesk.env` (600); produkcijā serveris bez atslēgas nestartējas. Vecie nešifrētie noslēpumi startējot tiek pāršifrēti automātiski.
+- Paroles — bcrypt jaucējvērtības; sesiju žetoni — SHA-256 jaucējvērtības.
+- Rezerves kopijas: `pg_dump` → AES-256 (`openssl enc -pbkdf2`, 200 000 iterācijas), atslēga `/etc/examdesk/backup.key`.
+- Ieteicams servera diska šifrēšana (LUKS), lai fiziski nozagts disks neatklātu datubāzi.
+
+## Lomu piešķiršana
+
+Pašreģistrācijas nav. Pirmo Sistēmas administratoru izveido instalācija ar vienreiz parādītu pagaidu paroli. Visus pārējos kontus un lomas veido tikai Sistēmas administrators — pa vienam vai ar Excel importu (`ImportUsersAsync`, līdz 2000 rindām); katram kontam ģenerē 16 simbolu pagaidu paroli ar `MustChangePassword`. Imports tiek žurnalēts (`UsersImported`) ar skaitu pa lomām.
+
 ## Audita žurnāls (TU 13)
 
 Kategorijas: Authentication, TestActivity, Administration, Content, Security, DataProtection.
@@ -68,8 +80,9 @@ Pieejams tikai sistēmas administratoram (servera pusē pārbaudīts).
 
 ## Servera cietināšana
 
-- Kestrel tikai `127.0.0.1`; PostgreSQL tikai `localhost`; ugunsmūris atver tikai 80/443 (un SSH no admin tīkla).
-- systemd: atsevišķs lietotājs, `NoNewPrivileges`, `ProtectSystem=strict`, `ProtectHome`, `PrivateTmp`.
+- Automātiska uzstādīšana: `deploy/ubuntu/install.sh` (skatīt 6. dokumentu).
+- Kestrel HTTPS 443 (vai tikai `127.0.0.1` aiz nginx domēna režīmā); PostgreSQL tikai `localhost`, DB lietotājs bez superuser tiesībām; ugunsmūris (ufw) atver tikai SSH un 443, ZeroTier režīmā 443 tikai ZeroTier saskarnei; fail2ban, automātiskie drošības atjauninājumi.
+- systemd: atsevišķs lietotājs `examdesk`, `NoNewPrivileges`, `ProtectSystem=strict`, `ProtectHome`, `PrivateTmp`, `PrivateDevices`, `ProtectKernel*`, `RestrictNamespaces`, `RestrictAddressFamilies`, `UMask=0077`; ports 443 ar `CAP_NET_BIND_SERVICE`, nevis root.
 - Noslēpumi vides failā ar tiesībām `600`, nevis repozitorijā.
 - Sākotnējā administratora parole obligāti jāmaina pirmajā pieteikšanās reizē.
 

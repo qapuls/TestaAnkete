@@ -25,6 +25,22 @@ Atbalsta Android 7.0 un jaunākas versijas.
 
 Pieejami arī konti no `student02` līdz `student09`.
 
+## Pilnā versija ar serveri
+
+Demonstrācijas režīmā dati glabājas katrā datorā atsevišķi. Pilnajā versijā visi datori un telefoni pieslēdzas vienam serverim ar PostgreSQL datubāzi, tāpēc testi, QR kodi, rezultāti un lietotāji ir kopīgi.
+
+**Serveris (Ubuntu 22.04 / 24.04):** `dist/ExamDesk-Server-1.0.0-linux-x64.tar.gz`
+
+```bash
+tar xzf ExamDesk-Server-1.0.0-linux-x64.tar.gz
+cd ExamDesk-Server
+sudo bash install.sh
+```
+
+Skripts pats uzstāda datubāzi, HTTPS sertifikātu, pirmo administratoru, ugunsmūri un šifrētas rezerves kopijas. Ja serveris un datori nav vienā tīklā, var izmantot ZeroTier: `sudo bash install.sh --zerotier <tīkla ID>`.
+
+Lietotājus un lomas veido tikai sistēmas administrators (arī ar Excel importu). Sīkāk: [Servera uzstādīšana](docs/06-servera-uzstadisana.md).
+
 ## Funkcijas
 
 Studenti var pievienoties testiem ar QR kodu vai piekļuves kodu, pildīt testus un apskatīt rezultātus. Testiem ir taimeris un automātiska atbilžu saglabāšana.
@@ -45,6 +61,7 @@ Android lietotne atbalsta arī `examdesk://join/KODS` saites. Pieejama gaišā u
 | `android/ExamDesk.Mobile` | Android lietotne |
 | `tests/ExamDesk.Tests` | Testi |
 | `installer` | Instalatora faili |
+| `deploy/ubuntu` | Servera instalācijas skripti |
 | `tools` | Ikonas un attēli |
 | `docs` | Dokumentācija |
 
@@ -56,6 +73,12 @@ Windows instalatora izveide:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File installer\build-installer.ps1
+```
+
+Servera pakotnes izveide Ubuntu:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File installer\build-server.ps1
 ```
 
 Android APK izveide (nepieciešams Android SDK, JDK un MAUI):

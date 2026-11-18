@@ -9,8 +9,9 @@ namespace ExamDesk.Data;
 /// </summary>
 public class ExamDbContext : DbContext
 {
-    /// <summary>1 = initial release; 2 = Tests.IsSharedTemplate (teachers' shared library).</summary>
-    public const int SchemaVersion = 2;
+    /// <summary>1 = initial release; 2 = Tests.IsSharedTemplate (teachers' shared library);
+    /// 3 = longer MFA secret columns (encrypted with AES-256-GCM on the server).</summary>
+    public const int SchemaVersion = 3;
 
     public ExamDbContext(DbContextOptions<ExamDbContext> options) : base(options) { }
 
@@ -35,6 +36,10 @@ public class ExamDbContext : DbContext
         configurationBuilder.Properties<DateTime?>().HaveConversion<UtcDateTimeConverter>();
     }
 
+    private static readonly Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<string?, string?> SecretConverter = new(
+        v => ExamDesk.Core.Security.FieldProtector.Protect(v),
+        v => ExamDesk.Core.Security.FieldProtector.Unprotect(v));
+
     private sealed class UtcDateTimeConverter() : Microsoft.EntityFrameworkCore.Storage.ValueConversion.ValueConverter<DateTime, DateTime>(
         v => v.Kind == DateTimeKind.Local ? v.ToUniversalTime() : DateTime.SpecifyKind(v, DateTimeKind.Utc),
         v => DateTime.SpecifyKind(v, DateTimeKind.Utc));
@@ -50,8 +55,9 @@ public class ExamDbContext : DbContext
             e.Property(x => x.Email).HasMaxLength(254);
             e.Property(x => x.StudentNumber).HasMaxLength(32);
             e.Property(x => x.PasswordHash).HasMaxLength(100);
-            e.Property(x => x.MfaSecret).HasMaxLength(64);
-            e.Property(x => x.PendingMfaSecret).HasMaxLength(64);
+            // Two-factor secrets are encrypted in the database when a server key is configured (FieldProtector).
+            e.Property(x => x.MfaSecret).HasMaxLength(256).HasConversion(SecretConverter);
+            e.Property(x => x.PendingMfaSecret).HasMaxLength(256).HasConversion(SecretConverter);
         });
 
         b.Entity<UserSession>(e =>

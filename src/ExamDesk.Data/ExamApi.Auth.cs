@@ -266,6 +266,64 @@ public sealed partial class ExamApi
         return ToDto(user, now);
     }
 
+    /// <summary>
+    /// Creates many accounts at once from an Excel list (system administrator only). Each new user gets a random temporary
+    /// password that is returned once and must be changed at the first sign-in. Rows with problems are skipped and reported.
+    /// </summary>
+    public async Task<List<UserImportResultDto>> ImportUsersAsync(CallContext ctx, List<UserImportRow> rows)
+    {
+        await using var db = await OpenAsync();
+        var admin = await AuthorizeAsync(db, ctx, UserRole.SystemAdministrator);
+        if (rows.Count > ExamDesk.Core.Excel.UserListExcel.MaxRows) throw Validation("Rows");
+
+        var taken = (await db.Users.Select(u => u.Username).ToListAsync()).ToHashSet(StringComparer.Ordinal);
+        var results = new List<UserImportResultDto>();
+        var created = new List<User>();
+        var now = Now;
+        foreach (var row in rows)
+        {
+            var result = new UserImportResultDto { RowNumber = row.RowNumber, FullName = (row.FullName ?? "").Trim(), Role = row.Role };
+            results.Add(result);
+            var email = string.IsNullOrWhiteSpace(row.Email) ? null : row.Email.Trim();
+            var studentNo = string.IsNullOrWhiteSpace(row.StudentNumber) ? null : row.StudentNumber.Trim();
+            if (result.FullName.Length is 0 or > 200) { result.Error = "Users.Import.NoName"; continue; }
+            if (!Enum.IsDefined(row.Role)) { result.Error = "Users.Import.BadRole"; continue; }
+            if (email is not null && (email.Length > 254 || !EmailPattern.IsMatch(email))) { result.Error = "Users.Import.BadEmail"; continue; }
+            if (studentNo?.Length > 32) { result.Error = "Users.Import.BadStudentId"; continue; }
+
+            string username;
+            if (!string.IsNullOrWhiteSpace(row.Username))
+            {
+                username = row.Username.Trim().ToLowerInvariant();
+                if (!UsernamePattern.IsMatch(username)) { result.Error = "Users.Import.BadUsername"; result.Username = username; continue; }
+                if (taken.Contains(username)) { result.Error = "Users.Import.UsernameTaken"; result.Username = username; continue; }
+            }
+            else
+            {
+                // Generated from the name; a number is added when the name is already used (janis.berzins2).
+                var baseName = ExamDesk.Core.Excel.UserListExcel.UsernameFromName(result.FullName);
+                username = baseName;
+                for (var n = 2; taken.Contains(username); n++) username = baseName + n;
+            }
+            taken.Add(username);
+            result.Username = username;
+            result.TemporaryPassword = Tokens.NewTemporaryPassword();
+            created.Add(new User
+            {
+                Username = username, FullName = result.FullName, Email = email, StudentNumber = studentNo, Role = row.Role,
+                IsActive = true, MustChangePassword = true, CreatedAt = now, PasswordHash = _hasher.Hash(result.TemporaryPassword)
+            });
+        }
+        if (created.Count > 0)
+        {
+            db.Users.AddRange(created);
+            Audit(db, AuditCategory.Administration, "UsersImported", admin,
+                string.Join(", ", created.GroupBy(u => u.Role).Select(g => $"{g.Key}: {g.Count()}")), true, ctx);
+            await db.SaveChangesAsync();
+        }
+        return results;
+    }
+
     public async Task UnlockUserAsync(CallContext ctx, int userId)
     {
         await using var db = await OpenAsync();

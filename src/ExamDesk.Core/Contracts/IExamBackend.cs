@@ -24,6 +24,8 @@ public interface IExamBackend
     // Users (system administrator)
     Task<List<UserDto>> GetUsersAsync(UserFilter filter);
     Task<UserDto> SaveUserAsync(UserSaveRequest request);
+    /// <summary>Bulk account creation from an Excel list; returns the temporary passwords once.</summary>
+    Task<List<UserImportResultDto>> ImportUsersAsync(List<UserImportRow> rows);
     Task UnlockUserAsync(int userId);
     Task AnonymizeUserAsync(int userId);
 

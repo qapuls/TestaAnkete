@@ -159,6 +159,10 @@
                                 <TextBlock Text="{loc:Loc Login.ServerUrl}" Style="{StaticResource Text.Label}"/>
                                 <TextBox Text="{Binding ServerUrl, UpdateSourceTrigger=PropertyChanged}" ui:Ui.Placeholder="https://exam.example.edu"
                                          IsEnabled="{Binding Mode, Converter={StaticResource EnumEq}, ConverterParameter=Server}"/>
+                                <TextBlock Text="{loc:Loc Login.CertPin}" Style="{StaticResource Text.Label}" Margin="0,10,0,0"/>
+                                <TextBox Text="{Binding CertificatePin, UpdateSourceTrigger=PropertyChanged}" ui:Ui.Placeholder="{loc:Loc Login.CertPinHint}"
+                                         FontFamily="Consolas" FontSize="12"
+                                         IsEnabled="{Binding Mode, Converter={StaticResource EnumEq}, ConverterParameter=Server}"/>
                                 <TextBlock Text="{Binding ConnectionStatus}" Style="{StaticResource Text.Muted}" Margin="0,8,0,0"
                                            Visibility="{Binding ConnectionStatus, Converter={StaticResource HasVis}}"/>
                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">

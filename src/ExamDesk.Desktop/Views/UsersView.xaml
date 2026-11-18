@@ -16,6 +16,9 @@
         <!-- Search and filters wrap on narrow windows; the "New user" button always keeps its place -->
         <DockPanel Grid.ColumnSpan="2" Margin="0,0,0,8">
             <Button DockPanel.Dock="Right" VerticalAlignment="Top" Margin="10,0,0,8" Style="{StaticResource Btn.Primary}" Content="{loc:Loc Users.New}" ui:Ui.Icon="&#xE8FA;" Command="{Binding NewCommand}"/>
+            <Button DockPanel.Dock="Right" VerticalAlignment="Top" Margin="10,0,0,8" Content="{loc:Loc Users.Import.Button}" ui:Ui.Icon="&#xE898;" Command="{Binding ImportUsersCommand}"/>
+            <Button DockPanel.Dock="Right" VerticalAlignment="Top" Margin="10,0,0,8" Style="{StaticResource Btn.Icon}" ui:Ui.Icon="&#xE896;"
+                    ToolTip="{loc:Loc Users.Import.Template}" AutomationProperties.Name="{loc:Loc Users.Import.Template}" Command="{Binding DownloadUserTemplateCommand}"/>
             <WrapPanel>
                 <TextBox Width="260" Margin="0,0,10,8" Text="{Binding Query, UpdateSourceTrigger=PropertyChanged}" ui:Ui.Placeholder="{loc:Loc Users.SearchHint}">
                     <TextBox.InputBindings>

@@ -89,6 +89,30 @@ public sealed class UserSaveRequest
     public bool MustChangePassword { get; set; }
 }
 
+/// <summary>One person from an Excel list (bulk account creation by the system administrator).</summary>
+public sealed class UserImportRow
+{
+    public int RowNumber { get; set; }
+    public string FullName { get; set; } = "";
+    /// <summary>Empty = generated from the name (e.g. "janis.berzins").</summary>
+    public string? Username { get; set; }
+    public UserRole Role { get; set; }
+    public string? Email { get; set; }
+    public string? StudentNumber { get; set; }
+}
+
+public sealed class UserImportResultDto
+{
+    public int RowNumber { get; set; }
+    public string FullName { get; set; } = "";
+    public string Username { get; set; } = "";
+    public UserRole Role { get; set; }
+    /// <summary>Shown once so it can be handed out; the user must change it at the first sign-in.</summary>
+    public string? TemporaryPassword { get; set; }
+    /// <summary>Localization key of the problem when the row was skipped.</summary>
+    public string? Error { get; set; }
+}
+
 // ---------- Tests ----------
 
 public sealed class CategoryDto

@@ -71,6 +71,7 @@ public sealed class LocalBackend : IExamBackend
 
     public Task<List<UserDto>> GetUsersAsync(UserFilter filter) => Task.Run(() => _api.GetUsersAsync(Ctx, filter));
     public Task<UserDto> SaveUserAsync(UserSaveRequest request) => Task.Run(() => _api.SaveUserAsync(Ctx, request));
+    public Task<List<UserImportResultDto>> ImportUsersAsync(List<UserImportRow> rows) => Task.Run(() => _api.ImportUsersAsync(Ctx, rows));
     public Task UnlockUserAsync(int userId) => Task.Run(() => _api.UnlockUserAsync(Ctx, userId));
     public Task AnonymizeUserAsync(int userId) => Task.Run(() => _api.AnonymizeUserAsync(Ctx, userId));
 

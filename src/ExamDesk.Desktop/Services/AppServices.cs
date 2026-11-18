@@ -18,6 +18,8 @@ public sealed class AppSettings
     public AppTheme Theme { get; set; } = AppTheme.System;
     public ConnectionMode Mode { get; set; } = ConnectionMode.Demo;
     public string ServerUrl { get; set; } = "https://";
+    /// <summary>SHA-256 fingerprint of the school server certificate (own certificate, e.g. server reached by IP over ZeroTier).</summary>
+    public string? ServerCertificatePin { get; set; }
     public string? LastUsername { get; set; }
     public double WindowWidth { get; set; }
     public double WindowHeight { get; set; }
@@ -75,7 +77,7 @@ public static class AppServices
         if (Settings.Mode == ConnectionMode.Server)
         {
             Backup = null;
-            return new RemoteBackend(Settings.ServerUrl);
+            return new RemoteBackend(Settings.ServerUrl, null, Settings.ServerCertificatePin);
         }
         Backup = new LocalBackupService(AppPaths.DemoDatabase, AppPaths.BackupDir);
         try

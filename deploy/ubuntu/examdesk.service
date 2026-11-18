@@ -1,0 +1,49 @@
+[Unit]
+Description=ExamDesk server
+After=network-online.target postgresql.service
+Wants=network-online.target
+Requires=postgresql.service
+
+[Service]
+Type=simple
+User=examdesk
+Group=examdesk
+WorkingDirectory=/opt/examdesk
+ExecStart=/opt/examdesk/ExamDesk.Server
+EnvironmentFile=/etc/examdesk/examdesk.env
+Environment=HOME=/var/lib/examdesk
+Environment=DOTNET_CLI_TELEMETRY_OPTOUT=1
+StateDirectory=examdesk
+StateDirectoryMode=0700
+Restart=always
+RestartSec=5
+TimeoutStopSec=30
+KillSignal=SIGINT
+SyslogIdentifier=examdesk
+
+# Port 443 without running as root
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+
+# Sandbox: the program can write only to its own state folder
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+RestrictNamespaces=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

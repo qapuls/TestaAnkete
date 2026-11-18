@@ -23,6 +23,13 @@ public static class AppState
         set => Preferences.Set("server.url", value);
     }
 
+    /// <summary>SHA-256 fingerprint of the school server's own certificate (server reached by IP, e.g. over ZeroTier).</summary>
+    public static string? ServerPin
+    {
+        get => Preferences.Get("server.pin", (string?)null);
+        set { if (value is null) Preferences.Remove("server.pin"); else Preferences.Set("server.pin", value); }
+    }
+
     public static string LastUsername
     {
         get => Preferences.Get("login.last", "");
@@ -70,7 +77,7 @@ public static class AppState
     private static async Task<IExamBackend> CreateAsync()
     {
         if (UseServer && Uri.TryCreate(ServerUrl, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps)
-            return new RemoteBackend(ServerUrl);
+            return new RemoteBackend(ServerUrl, null, ServerPin);
         return await Task.Run(() => LocalBackend.CreateAsync(DemoDatabase));
     }
 

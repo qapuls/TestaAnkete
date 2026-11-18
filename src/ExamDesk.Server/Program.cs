@@ -17,6 +17,15 @@ builder.Services.AddDbContextFactory<ExamDbContext>(o =>
     else o.UseNpgsql(connectionString, npg => npg.EnableRetryOnFailure(3));
 });
 
+// ---------- Encryption of secret fields (two-factor secrets) ----------
+// The key comes from the environment (Security__DataKey) or a key file; it is never stored in the database.
+var dataKey = config["Security:DataKey"];
+if (string.IsNullOrWhiteSpace(dataKey) && config["Security:DataKeyFile"] is { Length: > 0 } keyFile && File.Exists(keyFile))
+    dataKey = File.ReadAllText(keyFile).Trim();
+if (string.IsNullOrWhiteSpace(dataKey) && !builder.Environment.IsDevelopment())
+    throw new InvalidOperationException("Security:DataKey (or Security:DataKeyFile) must be configured in production. Generate one with: openssl rand -base64 32");
+FieldProtector.Configure(dataKey);
+
 // ---------- Business layer ----------
 var apiOptions = new ExamApiOptions();
 config.GetSection("ExamDesk").Bind(apiOptions);
@@ -60,6 +69,8 @@ var app = builder.Build();
 // ---------- Startup: schema + first administrator ----------
 var factory = app.Services.GetRequiredService<IDbContextFactory<ExamDbContext>>();
 await DatabaseInitializer.InitializeAsync(factory);
+if (await DatabaseInitializer.EncryptLegacySecretsAsync(factory) is > 0 and var converted)
+    app.Logger.LogInformation("Encrypted {Count} two-factor secrets that were stored in plain text", converted);
 if (config["Bootstrap:AdminPassword"] is { Length: > 0 } bootstrapPassword)
 {
     var created = await DatabaseInitializer.EnsureBootstrapAdminAsync(factory, app.Services.GetRequiredService<PasswordHasher>(),
@@ -131,6 +142,7 @@ api.MapPost("/auth/mfa/disable", (HttpContext h, ExamApi a, CodeRequest r) => a.
 // Users
 api.MapPost("/users/search", (HttpContext h, ExamApi a, UserFilter f) => a.GetUsersAsync(Ctx(h), f));
 api.MapPost("/users", (HttpContext h, ExamApi a, UserSaveRequest r) => a.SaveUserAsync(Ctx(h), r));
+api.MapPost("/users/import", (HttpContext h, ExamApi a, List<UserImportRow> rows) => a.ImportUsersAsync(Ctx(h), rows));
 api.MapPost("/users/{id:int}/unlock", (HttpContext h, ExamApi a, int id) => a.UnlockUserAsync(Ctx(h), id));
 api.MapPost("/users/{id:int}/anonymize", (HttpContext h, ExamApi a, int id) => a.AnonymizeUserAsync(Ctx(h), id));
 

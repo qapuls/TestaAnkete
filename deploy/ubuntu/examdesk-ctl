@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# ExamDesk server helper.  Usage: sudo examdesk-ctl <command>
+set -euo pipefail
+
+ETC_DIR=/etc/examdesk
+BACKUP_DIR=/var/backups/examdesk
+KEY=$ETC_DIR/backup.key
+DB=examdesk
+
+[[ $EUID -eq 0 ]] || { echo "Run with sudo."; exit 1; }
+
+usage() {
+  cat <<TXT
+Commands:
+  status              service state and health check
+  fingerprint         HTTPS certificate fingerprint (for the first connection in the app)
+  backup              make an encrypted database backup now
+  list-backups        show backups
+  restore <file>      restore the database from a backup (the current data is replaced!)
+  logs                last 100 log lines (follow with: logs -f)
+  restart             restart the server
+TXT
+}
+
+rotate() {
+  # daily: 30 days, weekly (Sunday copies): 26 weeks, monthly (1st day copies): 60 months
+  find "$BACKUP_DIR/daily"   -name '*.dump.enc' -mtime +30  -delete 2>/dev/null || true
+  find "$BACKUP_DIR/weekly"  -name '*.dump.enc' -mtime +182 -delete 2>/dev/null || true
+  find "$BACKUP_DIR/monthly" -name '*.dump.enc' -mtime +1830 -delete 2>/dev/null || true
+}
+
+backup() {
+  install -d -m 700 "$BACKUP_DIR/daily" "$BACKUP_DIR/weekly" "$BACKUP_DIR/monthly"
+  local stamp file
+  stamp=$(date +%Y-%m-%d_%H%M)
+  file="$BACKUP_DIR/daily/examdesk_$stamp.dump.enc"
+  umask 077
+  sudo -u postgres pg_dump -Fc "$DB" | openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass "file:$KEY" -out "$file.tmp"
+  mv "$file.tmp" "$file"
+  [[ $(date +%u) -eq 7 ]] && cp "$file" "$BACKUP_DIR/weekly/"
+  [[ $(date +%d) == 01 ]] && cp "$file" "$BACKUP_DIR/monthly/"
+  [[ ${1:-} == --rotate ]] && rotate
+  echo "Backup saved: $file ($(du -h "$file" | cut -f1))"
+}
+
+restore() {
+  local file=${1:-}
+  [[ -f $file ]] || { echo "Backup file not found: $file"; exit 1; }
+  echo "All current data in the database will be replaced with the backup $file."
+  read -r -p "Type YES to continue: " answer
+  [[ $answer == YES ]] || { echo "Cancelled."; exit 1; }
+  local tmp
+  tmp=$(mktemp)
+  trap 'rm -f "$tmp"' EXIT
+  openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass "file:$KEY" -in "$file" -out "$tmp" \
+    || { echo "Cannot decrypt the backup (wrong backup.key?)."; exit 1; }
+  chown postgres "$tmp"
+  echo "Making a safety backup of the current data first..."
+  backup
+  systemctl stop examdesk
+  sudo -u postgres pg_restore --clean --if-exists --no-owner --role=examdesk -d "$DB" "$tmp"
+  systemctl start examdesk
+  echo "Restored."
+}
+
+case "${1:-}" in
+  status)
+    systemctl --no-pager status examdesk 2>/dev/null | head -n 5 || true
+    if curl -fsk https://127.0.0.1/api/v1/health >/dev/null 2>&1 || curl -fs -H 'X-Forwarded-Proto: https' http://127.0.0.1:5080/api/v1/health >/dev/null 2>&1
+    then echo "Health check: OK"; else echo "Health check: FAILED"; fi
+    systemctl --no-pager list-timers examdesk-backup.timer | head -n 2 || true ;;
+  fingerprint)
+    openssl x509 -in "$ETC_DIR/tls/cert.pem" -noout -fingerprint -sha256 | cut -d= -f2 ;;
+  backup) backup "${2:-}" ;;
+  list-backups) find "$BACKUP_DIR" -name '*.dump.enc' -printf '%TY-%Tm-%Td %TH:%TM  %8s  %p\n' | sort ;;
+  restore) restore "${2:-}" ;;
+  logs) shift; journalctl -u examdesk -n 100 --no-pager "$@" ;;
+  restart) systemctl restart examdesk ;;
+  *) usage ;;
+esac

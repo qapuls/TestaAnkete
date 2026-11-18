@@ -1,0 +1,2 @@
+deploy/ubuntu/* text eol=lf
+*.sh text eol=lf

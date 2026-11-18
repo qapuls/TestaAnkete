@@ -28,6 +28,7 @@ public static class DatabaseInitializer
         {
             var current = int.TryParse(version.Value, out var v) ? v : 1;
             if (current < 2) await UpgradeTo2Async(db);
+            if (current < 3) await UpgradeTo3Async(db);
             version.Value = ExamDbContext.SchemaVersion.ToString();
         }
         await db.SaveChangesAsync();
@@ -40,6 +41,38 @@ public static class DatabaseInitializer
             ? "ALTER TABLE \"Tests\" ADD COLUMN \"IsSharedTemplate\" INTEGER NOT NULL DEFAULT 0"
             : "ALTER TABLE \"Tests\" ADD COLUMN IF NOT EXISTS \"IsSharedTemplate\" boolean NOT NULL DEFAULT FALSE";
         await db.Database.ExecuteSqlRawAsync(sql);
+    }
+
+    /// <summary>Version 3: two-factor secrets are stored encrypted, which needs longer columns (PostgreSQL only; SQLite has no length limits).</summary>
+    private static async Task UpgradeTo3Async(ExamDbContext db)
+    {
+        if (db.Database.IsSqlite()) return;
+        await db.Database.ExecuteSqlRawAsync("ALTER TABLE \"Users\" ALTER COLUMN \"MfaSecret\" TYPE character varying(256)");
+        await db.Database.ExecuteSqlRawAsync("ALTER TABLE \"Users\" ALTER COLUMN \"PendingMfaSecret\" TYPE character varying(256)");
+    }
+
+    /// <summary>
+    /// When the server has a data protection key, re-saves two-factor secrets that are still plain text
+    /// (created before encryption was switched on) so that they are stored encrypted. Returns the number converted.
+    /// </summary>
+    public static async Task<int> EncryptLegacySecretsAsync(IDbContextFactory<ExamDbContext> factory)
+    {
+        if (!FieldProtector.IsEnabled) return 0;
+        await using var db = await factory.CreateDbContextAsync();
+        // Raw SQL sees the stored text (the EF converter would already decrypt it).
+        var ids = await db.Database.SqlQueryRaw<int>(
+            "SELECT \"Id\" AS \"Value\" FROM \"Users\" WHERE (\"MfaSecret\" IS NOT NULL AND \"MfaSecret\" NOT LIKE 'enc1:%') " +
+            "OR (\"PendingMfaSecret\" IS NOT NULL AND \"PendingMfaSecret\" NOT LIKE 'enc1:%')").ToListAsync();
+        if (ids.Count == 0) return 0;
+        var users = await db.Users.Where(u => ids.Contains(u.Id)).ToListAsync();
+        foreach (var u in users)
+        {
+            var entry = db.Entry(u);
+            if (u.MfaSecret is not null) entry.Property(x => x.MfaSecret).IsModified = true;
+            if (u.PendingMfaSecret is not null) entry.Property(x => x.PendingMfaSecret).IsModified = true;
+        }
+        await db.SaveChangesAsync();
+        return users.Count;
     }
 
     /// <summary>Creates the first system administrator on an empty server database.</summary>

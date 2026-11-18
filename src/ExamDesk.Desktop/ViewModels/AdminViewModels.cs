@@ -146,6 +146,53 @@ public sealed partial class UsersViewModel : PageViewModel
 
     public UsersViewModel() => _roleChoice = RoleFilters[0];
 
+    // ---------- bulk accounts from Excel ----------
+
+    [RelayCommand]
+    private void DownloadUserTemplate()
+    {
+        var path = Dialogs.SaveFile(Dialogs.ExcelFilter, "ExamDesk-users-template.xlsx");
+        if (path is null) return;
+        File.WriteAllBytes(path, ExamDesk.Core.Excel.UserListExcel.CreateTemplate());
+        Dialogs.Success(L.F("Common.SavedTo", path));
+    }
+
+    /// <summary>
+    /// Creates accounts from an Excel list. Every person gets a temporary password; the list with the passwords is saved
+    /// once for handing out (it is not stored anywhere else) and the users must change the password at the first sign-in.
+    /// </summary>
+    [RelayCommand]
+    private async Task ImportUsersAsync()
+    {
+        var path = Dialogs.OpenFile(Dialogs.ExcelFilter, L.T("Users.Import.Choose"));
+        if (path is null) return;
+        List<UserImportRow> rows;
+        List<(int Row, string Key)> errors;
+        try
+        {
+            using var stream = File.OpenRead(path);
+            rows = ExamDesk.Core.Excel.UserListExcel.Parse(stream, out errors);
+        }
+        catch (IOException ex) { Dialogs.Error(ex.Message); return; }
+
+        var problems = string.Join(Environment.NewLine, errors.Take(15).Select(e => e.Row > 0 ? L.F("Users.Import.RowError", e.Row, L.T(e.Key)) : L.T(e.Key)));
+        if (rows.Count == 0) { Dialogs.Error(L.T("Users.Import.Nothing") + (problems.Length > 0 ? Environment.NewLine + Environment.NewLine + problems : "")); return; }
+
+        var summary = string.Join(", ", rows.GroupBy(r => r.Role).Select(g => $"{L.T($"Enum.UserRole.{g.Key}")}: {g.Count()}"));
+        var text = L.F("Users.Import.Confirm", rows.Count, summary) + (problems.Length > 0 ? Environment.NewLine + Environment.NewLine + L.T("Users.Import.Skipped") + Environment.NewLine + problems : "");
+        if (!Dialogs.Confirm(text, L.T("Users.Import.Title"), L.T("Users.Import.Create"))) return;
+
+        List<UserImportResultDto>? results = null;
+        if (!await RunAsync(async () => results = await Backend.ImportUsersAsync(rows))) return;
+        await LoadAsync();
+
+        var created = results!.Count(r => r.Error is null);
+        var save = Dialogs.SaveFile(Dialogs.ExcelFilter, $"ExamDesk-accounts-{DateTime.Now:yyyyMMdd-HHmm}.xlsx", L.T("Users.Import.SaveTitle"));
+        if (save is not null)
+            File.WriteAllBytes(save, ExamDesk.Core.Excel.UserListExcel.CreateCredentials(results!, L.T));
+        Dialogs.Info(L.F("Users.Import.Done", created, results!.Count - created) + Environment.NewLine + Environment.NewLine + L.T("Users.Import.Warning"));
+    }
+
     partial void OnRoleChoiceChanged(Choice<UserRole?>? value)
     {
         RoleFilter = value?.Value;

@@ -110,7 +110,7 @@ public class TeacherTests
         await DatabaseInitializer.InitializeAsync(env.Factory);
 
         await using var check = await env.Factory.CreateDbContextAsync();
-        Assert.Equal("2", (await check.Settings.SingleAsync(s => s.Key == "Schema.Version")).Value);
+        Assert.Equal(ExamDbContext.SchemaVersion.ToString(), (await check.Settings.SingleAsync(s => s.Key == "Schema.Version")).Value);
         Assert.Equal(3, await check.Tests.CountAsync(t => !t.IsSharedTemplate)); // data kept, new column defaults to false
         Assert.NotEmpty(await env.Api.GetTestsAsync(await env.LoginAsync("teacher")));
     }
