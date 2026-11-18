@@ -93,9 +93,9 @@ public sealed partial class MainViewModel : ViewModelBase
         AppServices.Main = this;
     }
 
-    public void ShowLogin(string? message = null)
+    public void ShowLogin(string? messageKey = null)
     {
-        Current = new LoginViewModel(message);
+        Current = new LoginViewModel(messageKey);
     }
 
     public async Task OnLoggedInAsync()
@@ -127,7 +127,7 @@ public sealed partial class MainViewModel : ViewModelBase
     public void OnSessionExpired()
     {
         if (Current is LoginViewModel) return;
-        ShowLogin(L.T("Login.SessionExpired"));
+        ShowLogin("Login.SessionExpired");
     }
 
     /// <summary>examdesk://join/CODE opened from a QR code or link (also forwarded from a second app instance).</summary>
@@ -165,26 +165,43 @@ public sealed partial class LoginViewModel : ViewModelBase
     [ObservableProperty] private string? _pendingCode;
     [ObservableProperty] private bool _showConnection;
     [ObservableProperty] private ConnectionMode _mode = Edition.Mode;
-    [ObservableProperty] private string _serverUrl = AppServices.Settings.ServerUrl;
+    [ObservableProperty] private string _serverUrl = AppServices.ServerConfigured ? AppServices.Settings.ServerUrl : "";
     [ObservableProperty] private string _certificatePin = AppServices.Settings.ServerCertificatePin is { Length: 64 } p ? RemoteBackend.FormatPin(p) : "";
     [ObservableProperty] private string? _connectionStatus;
 
-    public LoginViewModel(string? message = null)
+    // Messages are kept as "how to build the text", so they are translated again when the language changes.
+    private Func<string>? _error, _info, _status;
+    private bool _setupHint;
+
+    private void ShowError(Func<string>? text) { _error = text; ErrorMessage = text?.Invoke(); }
+    private void ShowInfo(Func<string>? text) { _info = text; _setupHint = false; InfoMessage = text?.Invoke(); }
+    private void ShowStatus(Func<string>? text) { _status = text; ConnectionStatus = text?.Invoke(); }
+
+    /// <param name="messageKey">Language key of a notice to show above the form (e.g. Login.SessionExpired).</param>
+    public LoginViewModel(string? messageKey = null)
     {
-        InfoMessage = message;
+        if (messageKey is not null) ShowInfo(() => L.T(messageKey));
         PendingCode = AppServices.Main.PendingAccessCode;
         if (Edition.IsFull && !AppServices.ServerConfigured)
         {
-            // First start of the full version: nothing works until the school server is set.
-            ShowConnection = true;
-            InfoMessage ??= L.T("Login.SetupServer");
+            // First start of the full version: the screen shows only the server address until it works.
+            if (_info is null) { ShowInfo(() => L.T("Login.SetupServer")); _setupHint = true; }
         }
-        Localizer.Instance.LanguageChanged += (_, _) => OnPropertyChanged(nameof(Endpoint));
+        Localizer.Instance.LanguageChanged += (_, _) =>
+        {
+            ErrorMessage = _error?.Invoke();
+            InfoMessage = _info?.Invoke();
+            ConnectionStatus = _status?.Invoke();
+            OnPropertyChanged(nameof(Endpoint));
+        };
     }
 
     public bool IsDemo => Backend.IsDemo;
     /// <summary>Server settings exist only in the full edition; the demo edition always uses its own database.</summary>
-    public bool CanChangeConnection => Edition.IsFull;
+    public bool CanChangeConnection => Edition.IsFull && !AppServices.ServerManaged;
+    /// <summary>Full version without a working server address: only "address + Connect" is shown.</summary>
+    public bool NeedsServer => Edition.IsFull && !AppServices.ServerConfigured;
+    public bool HasServer => !NeedsServer;
     public bool IsConnectionReady => !Edition.IsFull || AppServices.ServerConfigured;
     public string Endpoint => Backend.IsDemo ? L.T("Login.DemoDatabase")
         : AppServices.ServerConfigured ? Backend.Endpoint : L.T("Login.ServerNotSet");
@@ -210,16 +227,16 @@ public sealed partial class LoginViewModel : ViewModelBase
     [RelayCommand]
     private async Task LoginAsync()
     {
-        ErrorMessage = null;
+        ShowError(null);
         if (Edition.IsFull && !AppServices.ServerConfigured)
         {
-            ErrorMessage = L.T("Login.ServerNotSet");
+            ShowError(() => L.T("Login.ServerNotSet"));
             ShowConnection = true;
             return;
         }
         if (string.IsNullOrWhiteSpace(Username) || string.IsNullOrEmpty(Password))
         {
-            ErrorMessage = L.T("Login.Required");
+            ShowError(() => L.T("Login.Required"));
             return;
         }
         await RunAsync(async () =>
@@ -231,7 +248,7 @@ public sealed partial class LoginViewModel : ViewModelBase
             }
             catch (ApiException ex) when (ex.Code is ApiErrorCode.ServerUnavailable or ApiErrorCode.TooManyRequests)
             {
-                ErrorMessage = ErrorText.For(ex);
+                ShowError(() => ErrorText.For(ex));
                 return;
             }
             switch (result.Status)
@@ -242,22 +259,22 @@ public sealed partial class LoginViewModel : ViewModelBase
                     break;
                 case LoginStatus.MfaRequired:
                     MfaRequired = true;
-                    InfoMessage = L.T("Login.MfaPrompt");
+                    ShowInfo(() => L.T("Login.MfaPrompt"));
                     break;
                 case LoginStatus.MfaInvalid:
-                    ErrorMessage = L.T("Login.MfaInvalid");
+                    ShowError(() => L.T("Login.MfaInvalid"));
                     MfaCode = "";
                     break;
                 case LoginStatus.Locked:
-                    ErrorMessage = L.F("Login.Locked", result.LockedUntil?.ToLocalTime().ToString("t", Localizer.Instance.Culture));
+                    ShowError(() => L.F("Login.Locked", result.LockedUntil?.ToLocalTime().ToString("t", Localizer.Instance.Culture)));
                     break;
                 case LoginStatus.Inactive:
-                    ErrorMessage = L.T("Login.Inactive");
+                    ShowError(() => L.T("Login.Inactive"));
                     break;
                 default:
-                    ErrorMessage = result.RemainingAttempts is > 0 and < 5
+                    ShowError(() => result.RemainingAttempts is > 0 and < 5
                         ? L.F("Login.InvalidWithRemaining", result.RemainingAttempts)
-                        : L.T("Login.Invalid");
+                        : L.T("Login.Invalid"));
                     break;
             }
         });
@@ -266,10 +283,33 @@ public sealed partial class LoginViewModel : ViewModelBase
     [RelayCommand]
     private void ToggleConnection() => ShowConnection = Edition.IsFull && !ShowConnection;
 
-    [RelayCommand]
-    private async Task TestConnectionAsync()
+    /// <summary>Accepts what people actually type: "10.147.17.5", "exam.school.lv", "https://..." → https URL, or null.</summary>
+    internal static string? NormalizeServerUrl(string? input)
     {
-        ConnectionStatus = L.T("Login.Connecting");
+        var s = (input ?? "").Trim().TrimEnd('/');
+        if (s.Length == 0 || s.Equals("https:", StringComparison.OrdinalIgnoreCase) || s.Equals("https://", StringComparison.OrdinalIgnoreCase)) return null;
+        if (!s.Contains("://")) s = "https://" + s;
+        return Uri.TryCreate(s, UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps && u.Host.Length > 0 && !s.Contains(' ')
+            ? u.GetLeftPart(UriPartial.Authority) : null;
+    }
+
+    /// <summary>One button for people: check the address, confirm the school certificate once, save, done.</summary>
+    [RelayCommand]
+    private async Task ConnectAsync()
+    {
+        if (!Edition.IsFull) return;
+        var url = NormalizeServerUrl(ServerUrl);
+        if (url is null) { ShowStatus(() => L.T("Login.ServerUrlInvalid")); return; }
+        ServerUrl = url;
+        // A certificate remembered for another address must not block a new one.
+        if (!string.Equals(url, NormalizeServerUrl(AppServices.Settings.ServerUrl), StringComparison.OrdinalIgnoreCase)) CertificatePin = "";
+        if (await TestConnectionAsync()) await ApplyConnectionAsync();
+    }
+
+    private async Task<bool> TestConnectionAsync()
+    {
+        ShowStatus(() => L.T("Login.Connecting"));
+        IsBusy = true;
         try
         {
             var url = ServerUrl.Trim();
@@ -280,40 +320,47 @@ public sealed partial class LoginViewModel : ViewModelBase
                 var cert = await RemoteBackend.InspectCertificateAsync(url);
                 if (pin is not null && !string.Equals(pin, cert.Fingerprint, StringComparison.OrdinalIgnoreCase))
                 {
-                    ConnectionStatus = L.F("Login.CertMismatch", RemoteBackend.FormatPin(cert.Fingerprint));
-                    return;
+                    ShowStatus(() => L.T("Login.CertMismatch"));
+                    return false;
                 }
                 if (pin is null && !cert.IsTrusted)
                 {
-                    if (!Dialogs.Confirm(L.F("Login.TrustCertText", cert.Subject, RemoteBackend.FormatPin(cert.Fingerprint)),
+                    if (!Dialogs.Confirm(L.F("Login.TrustCertText", url, RemoteBackend.FormatPin(cert.Fingerprint)),
                             L.T("Login.TrustCertTitle"), L.T("Login.TrustCert")))
                     {
-                        ConnectionStatus = L.T("Login.CertNotTrusted");
-                        return;
+                        ShowStatus(() => L.T("Login.CertNotTrusted"));
+                        return false;
                     }
                     pin = cert.Fingerprint;
                     CertificatePin = RemoteBackend.FormatPin(pin);
                 }
             }
             using var probe = new RemoteBackend(url, null, pin);
-            var info = await probe.PingAsync();
-            ConnectionStatus = L.F("Login.ServerOk", info.Version);
+            await probe.PingAsync();
+            ShowStatus(null);
+            return true;
         }
-        catch (ApiException ex) { ConnectionStatus = ErrorText.For(ex); }
-        catch (Exception ex) { ConnectionStatus = ex.Message; }
+        catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or TaskCanceledException or System.Net.Sockets.SocketException or System.IO.IOException
+                                   || ex is ApiException { Code: ApiErrorCode.ServerUnavailable })
+        {
+            ShowStatus(() => L.T("Login.ServerNotFound"));
+            return false;
+        }
+        catch (ApiException ex) { ShowStatus(() => ErrorText.For(ex)); return false; }
+        catch (Exception ex)
+        {
+            Log.Error("Server check failed", ex);
+            ShowStatus(() => L.T("Login.ServerNotFound"));
+            return false;
+        }
+        finally { IsBusy = false; }
     }
 
-    [RelayCommand]
     private async Task ApplyConnectionAsync()
     {
         await RunAsync(async () =>
         {
             if (!Edition.IsFull) return;
-            if (!Uri.TryCreate(ServerUrl.Trim(), UriKind.Absolute, out var url) || url.Scheme != Uri.UriSchemeHttps || url.Host.Length == 0)
-            {
-                ConnectionStatus = L.T("Login.ServerUrlInvalid");
-                return;
-            }
             AppServices.Settings.Mode = Edition.Mode;
             AppServices.Settings.ServerUrl = ServerUrl.Trim();
             AppServices.Settings.ServerCertificatePin = Mode == ConnectionMode.Server ? RemoteBackend.NormalizePin(CertificatePin) : null;
@@ -323,9 +370,11 @@ public sealed partial class LoginViewModel : ViewModelBase
             AppServices.Settings.Save();
             ShowConnection = false;
             OnPropertyChanged(nameof(IsDemo));
-            if (InfoMessage == L.T("Login.SetupServer")) InfoMessage = null;
-            ErrorMessage = null;
+            if (_setupHint) ShowInfo(null);
+            ShowError(null);
             OnPropertyChanged(nameof(IsConnectionReady));
+            OnPropertyChanged(nameof(NeedsServer));
+            OnPropertyChanged(nameof(HasServer));
             OnPropertyChanged(nameof(Endpoint));
         });
     }
@@ -340,7 +389,14 @@ public sealed partial class ChangePasswordViewModel : ViewModelBase
     [ObservableProperty] private string _confirmPassword = "";
     [ObservableProperty] private string? _errorMessage;
 
-    public ChangePasswordViewModel(bool forced) => _forced = forced;
+    private Func<string>? _error;
+    private void ShowError(Func<string>? text) { _error = text; ErrorMessage = text?.Invoke(); }
+
+    public ChangePasswordViewModel(bool forced)
+    {
+        _forced = forced;
+        Localizer.Instance.LanguageChanged += (_, _) => { ErrorMessage = _error?.Invoke(); OnPropertyChanged(nameof(Rules)); };
+    }
 
     public bool IsForced => _forced;
 
@@ -357,8 +413,8 @@ public sealed partial class ChangePasswordViewModel : ViewModelBase
     [RelayCommand]
     private async Task SaveAsync()
     {
-        ErrorMessage = null;
-        if (NewPassword != ConfirmPassword) { ErrorMessage = L.T("Password.Mismatch"); return; }
+        ShowError(null);
+        if (NewPassword != ConfirmPassword) { ShowError(() => L.T("Password.Mismatch")); return; }
         var ok = await RunAsync(() => Backend.ChangePasswordAsync(new ChangePasswordRequest { CurrentPassword = CurrentPassword, NewPassword = NewPassword }));
         if (!ok) return;
         CurrentPassword = NewPassword = ConfirmPassword = "";

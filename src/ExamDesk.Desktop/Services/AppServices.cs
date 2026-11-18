@@ -27,6 +27,30 @@ public sealed class AppSettings
 
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
 
+    /// <summary>True when the school server comes from server.json next to the program (users never see server settings).</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public static bool ServerManaged { get; private set; }
+
+    private sealed record ManagedServerFile(string? Url, string? Pin);
+
+    /// <summary>
+    /// server.json beside ExamDesk.exe (written by the installer build: build-installer.ps1 -ServerUrl ... -ServerPin ...)
+    /// pre-sets the school server, so ordinary users just sign in.
+    /// </summary>
+    private static void ApplyManagedServer(AppSettings settings)
+    {
+        try
+        {
+            var file = Path.Combine(AppContext.BaseDirectory, "server.json");
+            if (!File.Exists(file)) return;
+            var managed = JsonSerializer.Deserialize<ManagedServerFile>(File.ReadAllText(file), new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+            if (managed?.Url is not { Length: > 0 } url || !Uri.TryCreate(url, UriKind.Absolute, out var u) || u.Scheme != Uri.UriSchemeHttps) return;
+            settings.ServerUrl = url;
+            settings.ServerCertificatePin = RemoteBackend.NormalizePin(managed.Pin);
+            ServerManaged = true;
+        }
+        catch (Exception ex) { Log.Error("server.json is not valid; it is ignored", ex); }
+    }
+
     public static AppSettings Load()
     {
         var settings = new AppSettings();
@@ -37,6 +61,7 @@ public sealed class AppSettings
         }
         catch (Exception ex) { Log.Error("Settings file is corrupt; defaults are used", ex); }
         settings.Mode = Edition.Mode; // each edition works in exactly one mode
+        if (Edition.IsFull) ApplyManagedServer(settings);
         return settings;
     }
 
@@ -75,6 +100,7 @@ public static class AppServices
     public static MainViewModel Main { get; set; } = null!;
 
     /// <summary>Full edition: a usable https:// server address has been saved.</summary>
+    public static bool ServerManaged => AppSettings.ServerManaged;
     public static bool ServerConfigured =>
         Uri.TryCreate(Settings.ServerUrl?.Trim(), UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps && u.Host.Length > 0;
 
