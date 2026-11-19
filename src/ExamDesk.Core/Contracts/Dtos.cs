@@ -319,8 +319,11 @@ public sealed class AttemptResultDto
     public string StudentName { get; set; } = "";
     public AttemptStatus Status { get; set; }
     public int Correct { get; set; }
+    /// <summary>Not correct, including unanswered (kept for exports and statistics).</summary>
     public int Incorrect { get; set; }
     public int Unanswered { get; set; }
+    /// <summary>Answered but wrong — what the result screen shows next to "Unanswered", so the numbers add up.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public int AnsweredWrong => Math.Max(0, Incorrect - Unanswered);
     public int Total { get; set; }
     public double Percent { get; set; }
     public DateTime StartedAt { get; set; }

@@ -40,7 +40,7 @@ public sealed class ResultPage : ContentPage
             stats.Add(Ui.Card(new VerticalStackLayout { Children = { Ui.Muted(label, 13), v } }, 14), col, row);
         }
         Stat(0, 0, Loc.T("Result.Correct"), r.Correct.ToString(), Ui.Success);
-        Stat(0, 1, Loc.T("Result.Incorrect"), r.Incorrect.ToString(), Ui.Bad);
+        Stat(0, 1, Loc.T("Result.Incorrect"), r.AnsweredWrong.ToString(), Ui.Bad);
         Stat(1, 0, Loc.T("Result.Unanswered"), r.Unanswered.ToString());
         Stat(1, 1, Loc.T("Result.Time"), r.Duration.ToString(r.Duration.TotalHours >= 1 ? @"h\:mm\:ss" : @"mm\:ss"));
 
@@ -98,13 +98,15 @@ public sealed class ReviewPage : ContentPage
     private bool _onlyMistakes;
     private readonly VerticalStackLayout _list = new() { Spacing = 12 };
 
+    private static bool IsStaff => AppState.Backend?.Session?.Role is { } r && r != ExamDesk.Core.Domain.UserRole.Student;
+
     public ReviewPage(int attemptId)
     {
         _attemptId = attemptId;
         Title = Loc.T("Review.Title");
         this.Themed();
         var filter = Ui.Segments(new[] { ("all", Loc.T("Mobile.All")), ("mistakes", Loc.T("Review.OnlyMistakes")) }, "all", k => { _onlyMistakes = k == "mistakes"; Render(); });
-        Content = Ui.Scroll(Ui.Stack(14, Ui.Muted(Loc.T("Review.Subtitle")), filter, _list));
+        Content = Ui.Scroll(Ui.Stack(14, Ui.Muted(Loc.T(IsStaff ? "Review.SubtitleStaff" : "Review.Subtitle")), filter, _list));
     }
 
     protected override async void OnAppearing()
@@ -134,7 +136,7 @@ public sealed class ReviewPage : ContentPage
                 var (bg, fg, mark) = o.IsCorrect ? (Ui.SuccessSoft, Ui.Success, "✓") : o.IsSelected ? (Ui.DangerSoft, Ui.Bad, "✕") : (Ui.SurfaceAlt, Ui.Text, "•");
                 var row = new Grid { ColumnSpacing = 10, ColumnDefinitions = { new(GridLength.Auto), new(GridLength.Star) } };
                 row.Add(new Label { Text = mark, FontSize = 16, FontAttributes = FontAttributes.Bold }.Tint(Label.TextColorProperty, fg), 0);
-                var text = o.Text + (o.IsSelected ? "   (" + Loc.T("Review.YourAnswer") + ")" : "");
+                var text = o.Text + (o.IsSelected ? "   (" + Loc.T(IsStaff ? "Review.StudentAnswer" : "Review.YourAnswer") + ")" : "");
                 row.Add(new Label { Text = text, FontSize = 15, LineBreakMode = LineBreakMode.WordWrap }.Tint(Label.TextColorProperty, Ui.Text), 1);
                 body.Add(new Border { Content = row, Padding = new Thickness(12, 10), StrokeThickness = 0, StrokeShape = new RoundRectangle { CornerRadius = 12 } }
                     .Tint(VisualElement.BackgroundColorProperty, bg));

@@ -622,5 +622,8 @@
   "Conflict.Anonymized": "This account has been anonymized and cannot be changed.",
   "Login.ServerUrlHint": "for example 10.147.17.5",
   "Login.Connect": "Connect",
-  "Login.ServerNotFound": "The server does not answer. Check the address and the internet (or that ZeroTier is on)."
+  "Login.ServerNotFound": "The server does not answer. Check the address and the internet (or that ZeroTier is on).",
+  "Review.SubtitleStaff": "Correct answers are green, the student's incorrect choices are red",
+  "Review.StudentAnswer": "Student's answer",
+  "Results.ReviewHint": "Select a result in the list (or double-click it) to see the answers"
 }

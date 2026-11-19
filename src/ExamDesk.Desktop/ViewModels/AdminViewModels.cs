@@ -26,7 +26,9 @@ public sealed partial class ResultsViewModel : PageViewModel
     [ObservableProperty] private TestSummaryDto? _selectedTest;
     [ObservableProperty] private DateTime? _from;
     [ObservableProperty] private DateTime? _to;
-    [ObservableProperty] private ResultRowDto? _selected;
+    [ObservableProperty] [NotifyPropertyChangedFor(nameof(HasSelection))] private ResultRowDto? _selected;
+    /// <summary>"Review" works on the chosen row, so it is enabled only when a row is selected.</summary>
+    public bool HasSelection => Selected is not null;
 
     [ObservableProperty] private int _count;
     [ObservableProperty] private double? _average;
@@ -384,6 +386,8 @@ public sealed partial class SettingsViewModel : PageViewModel
     public bool CanBackup => Backend.IsDemo && AppServices.Backup is not null && IsSystemAdmin;
     public string ConnectionText => Backend.IsDemo ? L.T("Settings.DemoConnection") : Backend.Endpoint;
     public string DataFolder => AppPaths.LocalDir;
+    /// <summary>Only the full version talks to a server; the demo and a pre-set (server.json) installation have nothing to change.</summary>
+    public bool CanChangeConnection => Edition.IsFull && !AppServices.ServerManaged;
     public string Version => typeof(SettingsViewModel).Assembly.GetName().Version?.ToString(3) ?? "1.0.0";
     public string Runtime => $".NET {Environment.Version} · {(Environment.Is64BitProcess ? "x64" : "x86")} · {Environment.OSVersion.VersionString}";
 

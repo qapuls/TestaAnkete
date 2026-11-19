@@ -302,7 +302,10 @@ public sealed partial class ReviewViewModel : PageViewModel
     }
 
     public override string TitleKey => "Review.Title";
-    public override string? SubtitleKey => "Review.Subtitle";
+    /// <summary>A teacher or administrator looks at a student's answers: say "Student's answer", not "Your answer".</summary>
+    public bool IsStaffView => Backend.Session?.Role is not null and not ExamDesk.Core.Domain.UserRole.Student;
+    public override string? SubtitleKey => IsStaffView ? "Review.SubtitleStaff" : "Review.Subtitle";
+    public string ChosenLabel => L.T(IsStaffView ? "Review.StudentAnswer" : "Review.YourAnswer");
     public override string? NavKey => _returnTo?.NavKey ?? "Nav.MyResults";
 
     public IEnumerable<ReviewItemDto> Items =>

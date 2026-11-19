@@ -130,7 +130,8 @@
                     </TextBlock>
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                         <Button Style="{StaticResource Btn.Soft}" Content="{loc:Loc Results.Review}" ui:Ui.Icon="&#xE7B3;" Margin="0,0,8,0" Padding="12,7"
-                                Command="{Binding ReviewCommand}" CommandParameter="{Binding Selected}"/>
+                                Command="{Binding ReviewCommand}" CommandParameter="{Binding Selected}" IsEnabled="{Binding HasSelection}"
+                                ToolTip="{loc:Loc Results.ReviewHint}" ToolTipService.ShowOnDisabled="True"/>
                         <Button Content="Excel" ui:Ui.Icon="&#xE896;" Command="{Binding ExportCommand}" CommandParameter="xlsx" Margin="0,0,8,0" Padding="12,7"/>
                         <Button Content="CSV" ui:Ui.Icon="&#xE896;" Command="{Binding ExportCommand}" CommandParameter="csv" Padding="12,7"/>
                     </StackPanel>

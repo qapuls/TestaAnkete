@@ -82,7 +82,7 @@
                         <Border Style="{StaticResource Stat}" Background="{DynamicResource Brush.DangerSoft}" BorderBrush="{DynamicResource Brush.DangerBorder}">
                             <StackPanel>
                                 <TextBlock Text="{loc:Loc Result.Incorrect}" Style="{StaticResource Text.Muted}"/>
-                                <TextBlock Text="{Binding Result.Incorrect}" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Danger}"/>
+                                <TextBlock Text="{Binding Result.AnsweredWrong}" FontSize="24" FontWeight="SemiBold" Foreground="{DynamicResource Brush.Danger}"/>
                             </StackPanel>
                         </Border>
                         <Border Style="{StaticResource Stat}">

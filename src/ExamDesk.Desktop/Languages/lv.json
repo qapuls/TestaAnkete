@@ -622,5 +622,8 @@
   "Conflict.Anonymized": "Šis konts ir anonimizēts, to nevar mainīt.",
   "Login.ServerUrlHint": "piemēram 10.147.17.5",
   "Login.Connect": "Pieslēgties",
-  "Login.ServerNotFound": "Serveris neatbild. Pārbaudiet, vai adrese ir pareiza un vai ir internets (vai ieslēgts ZeroTier)."
+  "Login.ServerNotFound": "Serveris neatbild. Pārbaudiet, vai adrese ir pareiza un vai ir internets (vai ieslēgts ZeroTier).",
+  "Review.SubtitleStaff": "Pareizās atbildes ir zaļas, studenta kļūdainās izvēles — sarkanas",
+  "Review.StudentAnswer": "Studenta atbilde",
+  "Results.ReviewHint": "Izvēlieties rezultātu sarakstā (vai veiciet dubultklikšķi), lai redzētu atbildes"
 }

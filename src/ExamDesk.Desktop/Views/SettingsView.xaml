@@ -178,7 +178,8 @@
                         <StackPanel>
                             <TextBlock Text="{loc:Loc Settings.Connection}" Style="{StaticResource Text.H3}"/>
                             <TextBlock Text="{Binding ConnectionText}" Style="{StaticResource Text.Muted}" Margin="0,4,0,14"/>
-                            <Button Content="{loc:Loc Settings.ChangeConnection}" HorizontalAlignment="Left" Command="{Binding ChangeConnectionCommand}"/>
+                            <Button Content="{loc:Loc Settings.ChangeConnection}" HorizontalAlignment="Left" Command="{Binding ChangeConnectionCommand}"
+                                    Visibility="{Binding CanChangeConnection, Converter={StaticResource BoolVis}}"/>
                         </StackPanel>
                     </DockPanel>
                 </Border>
@@ -255,7 +256,7 @@
                     <DockPanel>
                         <Image DockPanel.Dock="Left" Source="pack://application:,,,/ExamDesk;component/Assets/logo.png" Width="38" Height="38" Margin="0,0,14,0" VerticalAlignment="Top"/>
                         <StackPanel>
-                            <TextBlock Style="{StaticResource Text.H3}"><Run Text="ExamDesk "/><Run Text="{Binding Version, Mode=OneWay}"/></TextBlock>
+                            <TextBlock Style="{StaticResource Text.H3}"><Run Text="{x:Static loc:Edition.ProductName}"/><Run Text=" "/><Run Text="{Binding Version, Mode=OneWay}"/></TextBlock>
                             <TextBlock Text="{Binding Runtime}" Style="{StaticResource Text.Muted}" FontSize="12" Margin="0,4,0,0"/>
                             <TextBlock Style="{StaticResource Text.Muted}" FontSize="12" Margin="0,2,0,10">
                                 <Run Text="{loc:Loc Settings.DataFolder}"/> <Run Text="{Binding DataFolder, Mode=OneWay}"/>
