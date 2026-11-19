@@ -29,6 +29,8 @@ public sealed partial class NavItem : ObservableObject
     }
 
     public string Label => L.T(Key);
+    /// <summary>Screen readers read the menu entry by its text, not by the class name.</summary>
+    public override string ToString() => Label;
 
     public string Key { get; }
     public string Icon { get; }

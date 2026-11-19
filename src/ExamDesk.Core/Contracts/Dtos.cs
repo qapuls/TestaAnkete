@@ -61,6 +61,8 @@ public sealed class UserFilter
 
 public sealed class UserDto
 {
+    /// <summary>Text read by screen readers for a table row (instead of the class name).</summary>
+    public override string ToString() => FullName;
     public int Id { get; set; }
     public string Username { get; set; } = "";
     public string FullName { get; set; } = "";
@@ -125,6 +127,7 @@ public sealed class CategoryDto
 
 public sealed class TestSummaryDto
 {
+    public override string ToString() => Title;
     public int Id { get; set; }
     public string Title { get; set; } = "";
     public string? Description { get; set; }
@@ -237,6 +240,7 @@ public sealed class AccessCodeRequest
 
 public sealed class AccessCodeDto
 {
+    public override string ToString() => $"{Code} — {TestTitle}";
     public int Id { get; set; }
     public int TestId { get; set; }
     public string TestTitle { get; set; } = "";
@@ -372,6 +376,7 @@ public sealed class ResultFilter
 
 public sealed class ResultRowDto
 {
+    public override string ToString() => $"{StudentName} — {TestTitle}";
     public int AttemptId { get; set; }
     public int TestId { get; set; }
     public string TestTitle { get; set; } = "";
@@ -414,6 +419,7 @@ public sealed class AuditFilter
 
 public sealed class AuditEntryDto
 {
+    public override string ToString() => Action;
     public long Id { get; set; }
     public DateTime Timestamp { get; set; }
     public AuditCategory Category { get; set; }
